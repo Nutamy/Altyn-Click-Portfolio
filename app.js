@@ -345,6 +345,22 @@ const MOBILE = matchMedia(MOBILE_Q);
 // Figures in case texts are only those visible on the client's live site or in its screenshots
 const works = [
   {
+    id:'cafecat', name:'Café Cat', cat:'Концепт кофейни',
+    tag:'Кошки нет. Есть её тень, и она ведёт по залу',
+    tagline:'3D-кофейня, где столик выбирают по виду',
+    url:'https://cafe-cat-3d.altyn-click.workers.dev/',
+    about:'Концепт сайта спешелти-кофейни в Алматы, куда приходят поработать с ноутбуком. Самой кофейни пока нет, поэтому на сайте нет адреса и отзывов. Я поставила себе задачу передать атмосферу места одним образом, который запоминается с первого экрана, и при этом оставить простыми меню, заказ и бронь столика.',
+    done:[
+      'Первый экран: на солнечной стене сидит тень кошки и следит за курсором. Тень настоящая, в реальном времени её отбрасывает невидимая 3D-модель.',
+      'Прокрутка как фильм: зелёное зерно обжаривается, становится помолом и попадает в чашку, потом камера идёт по залу и выходит на вечернюю улицу.',
+      'Меню из 11 позиций: каждый напиток и каждое блюдо можно покрутить в 3D, рядом цена и кнопка «В корзину».',
+      'Корзина и заказ: в зале или с собой, к нужному времени, с итоговой суммой.',
+      'Бронь столика: гость выбирает место у розетки, за общим столом, в тихой зоне или на веранде, и камера сразу показывает его. Заказ из корзины можно попросить подать к приходу.',
+      'Русская и казахская версии, свои ракурсы для телефона и запасная версия для браузеров без 3D.'
+    ],
+    highlight:'Кофейни обычно обещают уют словами, а здесь его видно до визита: зал, посуду, еду и свет я собрала в 3D для этого сайта, без стоковых фотографий. Сайт честно предупреждает, что это концепт и заявки никуда не уходят. Для настоящей кофейни заказ и бронь откроются готовым сообщением в её WhatsApp.'
+  },
+  {
     id:'savepoint', name:'Save Point', cat:'Кофейня и коворкинг',
     tag:'Стол с розеткой и кофе к нужной минуте',
     tagline:'Бронь стола за 30 секунд — эспрессо готов к приходу',
@@ -516,7 +532,7 @@ works.forEach((w, i) => {
   sp.className = 'ws-pos text-left';
   sp.dataset.work = w.id;
   sp.setAttribute('aria-haspopup', 'dialog');
-  sp.style.zIndex = 10 + i * 10;
+  sp.style.zIndex = 10 + i;
   sp.innerHTML =
     // Visible text stays the accessible name; the prefix only adds context for screen readers
     '<span class="sr-only">' + T.openCase + '</span>' +
@@ -526,8 +542,8 @@ works.forEach((w, i) => {
       '<div class="p-3 md:p-4"><div class="text-[10px] font-disp uppercase tracking-[0.2em] text-golddeep">' + w.cat + '</div>' +
       '<div class="font-extrabold text-sm md:text-base leading-tight mt-1">' + w.name + '</div></div></div>';
   // Hovered or focused card comes to the front so it's fully visible
-  const front = () => sp.style.zIndex = 100;
-  const back = () => sp.style.zIndex = 10 + i * 10;
+  const front = () => sp.style.zIndex = 40;
+  const back = () => sp.style.zIndex = 10 + i;
   sp.addEventListener('mouseenter', front);
   sp.addEventListener('mouseleave', back);
   sp.addEventListener('focus', front);
@@ -544,9 +560,9 @@ function layoutStack() {
   if (expanded) return;
   const cards = [...stackEl.children];
   if (!cards.length) return;
-  // Two fan rows; phones get three rows of two, otherwise three cards overlap until captions are unreadable.
+  // Two fan rows; phones get as many rows of three as needed, otherwise the cards overlap until captions are unreadable.
   // The row gap comes from the real card height, so the lower row never covers the captions above it
-  const rows = stackEl.clientWidth < 520 ? 3 : 2;
+  const rows = stackEl.clientWidth < 520 ? Math.ceil(cards.length / 3) : 2;
   const perRow = Math.ceil(cards.length / rows);
   const w = cards[0].offsetWidth, h = cards[0].offsetHeight;
   const rowGap = h + 24;

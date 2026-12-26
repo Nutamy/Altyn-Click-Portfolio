@@ -42,6 +42,21 @@ window.I18N = {
     shotAlt: (name, i, n) => 'Screenshot of the ' + name + ' website, screen ' + i + ' of ' + n,
   },
   works: {
+    cafecat: {
+      cat: 'Café concept',
+      tag: 'No cat here. Just its shadow, and it shows you around',
+      tagline: 'A 3D café where you pick a table by its view',
+      about: 'A concept website for a specialty café in Almaty where people come to work on their laptops. The café itself doesn’t exist yet, so the site has no address and no reviews. The goal I set myself was to convey the atmosphere through one image you remember from the first screen, while keeping the menu, ordering and table booking simple.',
+      done: [
+        'First screen: a cat’s shadow sits on a sunlit wall and follows the cursor. The shadow is real, cast in real time by an invisible 3D model.',
+        'Scrolling plays like a film: a green bean roasts, turns into grounds and ends up in a cup, then the camera moves through the room and out onto the evening street.',
+        'An 11-item menu: every drink and dish can be turned around in 3D, with its price and an “Add to cart” button next to it.',
+        'Cart and ordering: dine in or take away, ready at a chosen time, with the total shown.',
+        'Table booking: a guest picks a seat by a socket, at the shared table, in the quiet zone or on the veranda, and the camera shows it right away. The cart can be served on arrival.',
+        'Russian and Kazakh versions, separate camera angles for phones and a fallback for browsers without 3D.'
+      ],
+      highlight: 'Cafés usually promise cosiness in words. Here you can see it before you visit: I built the room, tableware, food and light in 3D for this site, with no stock photos. The site says openly that it’s a concept and that requests aren’t sent anywhere. For a real café, orders and bookings would open as a ready-made message in its WhatsApp.'
+    },
     savepoint: {
       cat: 'Café & coworking',
       tag: 'A desk with a socket and coffee ready on the minute',
