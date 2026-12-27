@@ -103,19 +103,19 @@ window.I18N = {
       highlight: 'The headline “Beauty in 90 minutes” turns a vague “quick” into a concrete fact, while the “time for yourself” concept and the premium visit scenario make saving time part of the Alba brand’s value.'
     },
     proremont: {
-      cat: 'Renovation',
-      tag: 'Apartment renovation without surprises',
-      tagline: 'Renovation without surprises: the price is in the contract, not just in words',
-      about: 'Landing page for a full-cycle renovation company in Almaty — rough finishing, turnkey and designer renovations. It’s aimed at people afraid of the classic renovation risks: the price creeps up, the contractor disappears, deadlines slip. The goal was to turn distrust into enquiries through a cost estimate, concrete guarantees and real project examples.',
+      cat: 'Renovation concept',
+      tag: 'A laser beam turns bare concrete into a finished home',
+      tagline: 'A 3D apartment renovated before your eyes',
+      about: 'A concept website for a company that does turnkey apartment renovations in Almaty. The company itself doesn’t exist, so the site has no reviews, no address and nobody else’s projects, and the prices are only examples. With renovations, people worry that the estimate will grow, the contractor will vanish and deadlines will slip. The goal I set myself was to answer those fears and show the whole renovation in a way you want to watch to the end.',
       done: [
-        'A “from fears to guarantees” UX structure: three contractual guarantees — a fixed price, staged payments and a penalty for delays.',
-        'Projects in the Medeu Park and RAMS City residential complexes: a before/after slider with the area, timeline and budget for each.',
-        'An interactive per-m² cost calculator that removes the “you have to call to find out the price” barrier.',
-        'Three packages priced per m²: 35,000 / 65,000 / 95,000 ₸ — the budget range is clear right away.',
-        'A strict engineering style: a dark, restrained palette that fits a serious contractor.',
-        'Conversion: CTAs for a site measurement and estimate, a form after the calculator, WhatsApp and Telegram.'
+        'First screen: a laser level stands in a bare concrete shell, and wherever its beam passes you see the finished apartment. The beam follows the cursor.',
+        'Scrolling takes you through the stages: measuring, rough work, finishing, handover. Along the way the site explains that you pay only after signing off each stage.',
+        'Before and after for the living room, bathroom and bedroom: the visitor drags the line between bare concrete and the finished room.',
+        'A cost calculator: three renovation types at 35,000, 65,000 and 95,000 ₸ per m², the floor area and extra services. The 3D model of the apartment changes with the choice.',
+        'Two versions to choose from: a light one with ready-made room images or a 3D walk. The copy, prices and calculator are the same, and you can switch at any moment.',
+        'Separate camera angles for phones, keyboard control and a form to book a free site measurement.'
       ],
-      highlight: 'The guarantees aren’t a vague declaration but three clauses from the contract — the usual renovation fears are answered with specifics. And projects with before/after photos work as visual proof of experience rather than a promise.'
+      highlight: 'I made the apartment, furniture, light and the view from the window in 3D for this site, with no photos of other people’s interiors. The site says openly that it’s a concept and that requests aren’t sent anywhere. For a real company I would add its prices and contacts and connect the form to its Telegram.'
     },
     tropinka: {
       name: 'Tropinka',
