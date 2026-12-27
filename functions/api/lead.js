@@ -4,7 +4,7 @@
 
 import { PRICES, json, badOrigin, findPromo, discountFor } from './promo.js';
 
-const LIMITS = { lang: 5, name: 80, contact: 120, service: 10, idea: 800, link: 300, promo: 32, utm_source: 100, utm_medium: 100, utm_campaign: 100 };
+const LIMITS = { lang: 5, name: 80, contact: 120, service: 10, format: 12, plan: 8, idea: 800, link: 300, promo: 32, utm_source: 100, utm_medium: 100, utm_campaign: 100 };
 
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 // Site language the visitor wrote from: tells the owner which language to reply in
@@ -60,30 +60,39 @@ export async function onRequestPost({ request, env }) {
   }
 
   // Price is recalculated from the server's own table; the browser only sends option ids
-  const optIds = [...new Set(String(data.options ?? '').split(',').filter(id => PRICES.options[id]))];
-  const subtotal = PRICES.base + optIds.reduce((sum, id) => sum + PRICES.options[id].price, 0);
+  const direction = Object.hasOwn(SERVICES, f.service) ? f.service : '';
+  const known = Object.hasOwn(PRICES.formats, f.format) ? PRICES.formats[f.format] : null;
+  // A format from another direction means the visitor changed their mind in the form: the direction wins
+  const format = known && (!direction || direction === 'unsure' || direction === known.service) ? known : null;
+  const formatId = format ? f.format : 'landing';
+  const plan = Object.hasOwn(PRICES.plans, f.plan) ? PRICES.plans[f.plan] : null;
+  const optIds = [...new Set(String(data.options ?? '').split(',').filter(id => Object.hasOwn(PRICES.options, id) && PRICES.options[id].for.includes(formatId)))];
+  const subtotal = (format ? format.price : PRICES.base) + optIds.reduce((sum, id) => sum + PRICES.options[id].price, 0);
   const promo = findPromo(env, f.promo);
-  const discount = discountFor(promo, subtotal);
+  // Promo codes were issued for the landing page, so they never discount games, 3D or support
+  const discount = formatId === 'landing' ? discountFor(promo, subtotal) : 0;
 
   const lines = [
     '<b>🟡 Новая заявка с сайта</b>',
     `<b>Имя:</b> ${esc(f.name)}`,
     `<b>Контакт:</b> ${esc(f.contact)}`,
     f.lang && f.lang !== 'ru' && LANGS[f.lang] && `<b>Язык сайта:</b> ${LANGS[f.lang]}`,
-    Object.hasOwn(SERVICES, f.service) && `<b>Направление:</b> ${SERVICES[f.service]}`,
+    direction && `<b>Направление:</b> ${SERVICES[direction]}`,
+    format && `<b>Формат:</b> ${format.title}`,
     f.idea && `<b>Идея:</b> ${esc(f.idea)}`,
     f.link && `<b>Сайт/Instagram/2ГИС:</b> ${esc(f.link)}`,
     optIds.length && `<b>Опции:</b> ${optIds.map(id => PRICES.options[id].title).join(', ')}`,
   ];
   if (promo && promo.valid) {
     const size = promo.percent ? `−${promo.percent}%` : `−${fmt(promo.amount)} ₸`;
-    lines.push(`<b>Промокод:</b> ${esc(promo.code)} (${size}${promo.label ? ', ' + esc(promo.label) : ''})`);
+    lines.push(`<b>Промокод:</b> ${esc(promo.code)} (${size}${promo.label ? ', ' + esc(promo.label) : ''})${formatId === 'landing' ? '' : ' — действует только на лендинг, скидка не применена'}`);
   } else if (promo) {
     lines.push(`<b>Промокод:</b> ${esc(promo.code)} — ${promo.reason === 'expired' ? 'срок истёк' : 'не найден'}, скидка не применена`);
   }
-  // The landing page price says nothing about a game or a VR lesson
-  const priced = !['games', 'ads', 'vr'].includes(f.service) || optIds.length;
-  if (priced) lines.push(`<b>Расчёт${f.service && f.service !== 'sites' ? ' (по тарифу лендинга)' : ''}:</b> ${fmt(subtotal)} ₸${discount ? ` − ${fmt(discount)} ₸ = <b>${fmt(subtotal - discount)} ₸</b>` : ''}`);
+  // Without a chosen format only a website request can be priced
+  const priced = format || !direction || direction === 'sites' || optIds.length;
+  if (priced) lines.push(`<b>Расчёт:</b> ${format?.from ? 'от ' : ''}${fmt(subtotal)} ₸${discount ? ` − ${fmt(discount)} ₸ = <b>${fmt(subtotal - discount)} ₸</b>` : ''}`);
+  if (plan) lines.push(`<b>Поддержка:</b> ${plan.title}, ${fmt(plan.price)} ₸ в месяц`);
   const utm = [f.utm_source, f.utm_medium, f.utm_campaign].filter(Boolean).map(esc).join(' / ');
   if (utm) lines.push(`<b>Источник (utm):</b> ${utm}`);
   lines.push('<b>Согласие на обработку ПД:</b> да');

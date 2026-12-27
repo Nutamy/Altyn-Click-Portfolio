@@ -5,13 +5,31 @@
 // percent — скидка в процентах от суммы с опциями; amount — фиксированная скидка в тенге;
 // until — последний день действия (включительно, по времени Алматы), необязательно.
 
-// Must match BASE in studio/src/main.js and data-price in studio/content/page.mjs
+// The only price table: studio/content/page.mjs renders it, lead.js recalculates from it.
+// `from: true` means a starting price that is confirmed after a conversation.
 export const PRICES = {
   base: 120000,
+  formats: {
+    landing: { service: 'sites', title: 'Лендинг под ключ', price: 120000 },
+    multi: { service: 'sites', title: 'Сайт на несколько страниц', price: 250000, from: true },
+    site3d: { service: 'sites', title: '3D-сайт', price: 350000, from: true },
+    webgame: { service: 'games', title: 'Игра в браузере', price: 350000, from: true },
+    unity: { service: 'games', title: 'Игра на Unity, первая версия', price: 600000, from: true },
+    playable: { service: 'ads', title: 'Плейбл', price: 150000, from: true },
+    trainer: { service: 'vr', title: 'Тренажёр в браузере', price: 250000, from: true },
+    vrlesson: { service: 'vr', title: 'VR-урок для шлема', price: 500000, from: true },
+  },
   options: {
-    lang: { title: 'Вторая языковая версия', price: 30000 },
-    quiz: { title: 'Калькулятор / квиз', price: 15000 },
-    express: { title: 'Экспресс-разработка', price: 25000 },
+    lang: { title: 'Вторая языковая версия', price: 30000, for: ['landing', 'multi', 'site3d'] },
+    quiz: { title: 'Калькулятор / квиз', price: 15000, for: ['landing', 'multi', 'site3d'] },
+    express: { title: 'Экспресс-разработка', price: 25000, for: ['landing'] },
+    variant: { title: 'Ещё один вариант плейбла', price: 40000, for: ['playable'] },
+  },
+  // Monthly support, paid separately from the project
+  plans: {
+    care: { title: 'Присмотр', price: 15000 },
+    grow: { title: 'Развитие', price: 40000 },
+    live: { title: 'Игры и VR', price: 75000 },
   },
 };
 

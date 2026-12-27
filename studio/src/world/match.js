@@ -1,20 +1,19 @@
-// A real match-three on the felt with the tiles from Match Stepik.
+// A real match-three on a glass tray with the tiles from Match Stepik.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 const N = 6, K = 5, COL = ['#0f7fc4', '#a80f12', '#d89410', '#5c2a10', '#cf6510'], M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), P = new THREE.Vector3(), E = new THREE.Euler(), C = new THREE.Color();
 export class Match {
   constructor(tex, onScore) {
     this.group = new THREE.Group(); this.onScore = onScore; this.score = 0; this.busy = false; this.sel = -1; this.cur = 14; this.kb = false; this.moving = true;
-    const wood = new THREE.MeshPhysicalMaterial({ map: tex.wood, roughness: .55, clearcoat: .25, clearcoatRoughness: .5, envMapIntensity: .6 });
-    this.tray = new THREE.Mesh(new RoundedBoxGeometry(.95, .95, .03, 4, .014), wood); this.tray.receiveShadow = this.tray.castShadow = true; this.tray.position.z = .012;
+    const base = new THREE.MeshPhysicalMaterial({ color: '#1b2735', roughness: .32, clearcoat: 1, clearcoatRoughness: .2, envMapIntensity: .55 });
+    this.tray = new THREE.Mesh(new RoundedBoxGeometry(.95, .95, .03, 4, .014), base); this.tray.receiveShadow = this.tray.castShadow = true; this.tray.position.z = .012;
     const rim = new THREE.Shape(), h = (sh, a, r) => { sh.moveTo(-a + r, -a); sh.lineTo(a - r, -a); sh.quadraticCurveTo(a, -a, a, -a + r); sh.lineTo(a, a - r); sh.quadraticCurveTo(a, a, a - r, a); sh.lineTo(-a + r, a); sh.quadraticCurveTo(-a, a, -a, a - r); sh.lineTo(-a, -a + r); sh.quadraticCurveTo(-a, -a, -a + r, -a); };
     h(rim, .5, .07); const hole = new THREE.Path(); h(hole, .452, .045); rim.holes.push(hole);
     const rg = new THREE.ExtrudeGeometry(rim, { depth: .035, bevelEnabled: true, bevelSize: .010, bevelThickness: .012, bevelSegments: 4, curveSegments: 10 });
-    const ruv = rg.attributes.position; for (let i = 0; i < ruv.count; i++) rg.attributes.uv.setXY(i, ruv.getX(i) + .5, ruv.getY(i) + .5);
-    const rm = wood.clone(); rm.color.set('#b98a62'); this.rim = new THREE.Mesh(rg, rm); this.rim.castShadow = this.rim.receiveShadow = true; this.rim.position.z = .012;
+    const rm = new THREE.MeshPhysicalMaterial({ color: '#46566f', roughness: .24, metalness: .3, clearcoat: 1, clearcoatRoughness: .06, iridescence: .6, envMapIntensity: 1 }); this.rim = new THREE.Mesh(rg, rm); this.rim.castShadow = this.rim.receiveShadow = true; this.rim.position.z = .012;
     this.body = new THREE.InstancedMesh(new RoundedBoxGeometry(1, 1, .34, 3, .11), new THREE.MeshPhysicalMaterial({ roughness: .42, clearcoat: .5, clearcoatRoughness: .3, envMapIntensity: .7 }), N * N);
     const pg = new THREE.PlaneGeometry(1.0, 1.0); pg.translate(0, 0, .172); this.cell = new THREE.InstancedBufferAttribute(new Float32Array(N * N), 1); pg.setAttribute('aCell', this.cell);
-    const fm = new THREE.MeshPhysicalMaterial({ map: tex.tiles, transparent: true, roughness: .4, clearcoat: .6, clearcoatRoughness: .28, envMapIntensity: .7, polygonOffset: true, polygonOffsetFactor: -2 });
+    const fm = new THREE.MeshPhysicalMaterial({ map: tex, transparent: true, roughness: .4, clearcoat: .6, clearcoatRoughness: .28, envMapIntensity: .7, polygonOffset: true, polygonOffsetFactor: -2 });
     fm.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aCell;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv=(uv*.985+.0075+vec2(mod(aCell,3.),1.-floor(aCell/3.)))*vec2(1./3.,.5);'); };
     this.face = new THREE.InstancedMesh(pg, fm, N * N); this.body.castShadow = true; this.body.receiveShadow = this.face.receiveShadow = true; this.body.frustumCulled = this.face.frustumCulled = false;
     this.group.add(this.tray, this.rim, this.body, this.face);

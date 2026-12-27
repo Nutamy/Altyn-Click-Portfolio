@@ -18,7 +18,7 @@
   Cache-Control: public, max-age=31536000, immutable
 /build/tex/*
   Cache-Control: public, max-age=604800
-/build/models/*
+/build/img/*
   Cache-Control: public, max-age=604800
 /build/fonts/*
   Cache-Control: public, max-age=2592000

@@ -1,15 +1,15 @@
-// Methane: drag four hydrogens to the carbon, then it rises off the felt in its true tetrahedral shape.
+// Methane: drag four hydrogens to the carbon, then it rises in its true tetrahedral shape.
 import * as THREE from 'three';
 const T = 1 / Math.sqrt(3), DIR = [[T, T, T], [-T, -T, T], [-T, T, -T], [T, -T, -T]].map(a => new THREE.Vector3(...a)), UP = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), w = new THREE.Vector3();
-const label = (s, col) => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.font = '800 92px Rubik, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = col; x.fillText(s, 64, 70); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }); };
+const label = (s, col) => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.font = '800 92px Manrope, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = col; x.fillText(s, 64, 70); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }); };
 export class Molecule {
   constructor(onChange) {
     this.group = new THREE.Group(); this.onChange = onChange; this.n = 0; this.k = 0; this.a = 0; this.moving = true; this.drag = -1; this.spin = new THREE.Group(); this.group.add(this.spin);
     const ph = (color, r) => new THREE.MeshPhysicalMaterial({ color, roughness: r, clearcoat: 1, clearcoatRoughness: .12, envMapIntensity: 1 }), g = new THREE.SphereGeometry(1, 48, 32);
     const mk = (m, r, s, col) => { const o = new THREE.Mesh(g, m); o.scale.setScalar(r); o.castShadow = o.receiveShadow = true; const l = new THREE.Sprite(label(s, col)); l.scale.setScalar(1.25); l.position.z = 1.03; o.add(l); return o; };
-    this.c = mk(ph('#23232e', .3), .60, 'C', '#ffffff'); this.spin.add(this.c); const hm = ph('#f3f1ff', .25), bm = ph('#e9c063', .3), bg = new THREE.CylinderGeometry(.105, .105, 1, 20);
-    this.h = DIR.map((_, i) => { const o = mk(hm, .40, 'H', '#3a2180'); this.spin.add(o); const b = new THREE.Mesh(bg, bm); b.castShadow = true; b.visible = false; this.spin.add(b); return { o, b, on: 0, joined: false, p: new THREE.Vector3(), i }; });
-    const ring = new THREE.TorusGeometry(.43, .022, 10, 48), rm = new THREE.MeshStandardMaterial({ color: '#ffd977', roughness: .6 }); this.slots = DIR.map(() => { const r = new THREE.Mesh(ring, rm); this.group.add(r); return r; });
+    this.c = mk(ph('#23232e', .3), .60, 'C', '#ffffff'); this.spin.add(this.c); const hm = ph('#f3f1ff', .25), bm = ph('#8de8e2', .3), bg = new THREE.CylinderGeometry(.105, .105, 1, 20);
+    this.h = DIR.map((_, i) => { const o = mk(hm, .40, 'H', '#4b3fd6'); this.spin.add(o); const b = new THREE.Mesh(bg, bm); b.castShadow = true; b.visible = false; this.spin.add(b); return { o, b, on: 0, joined: false, p: new THREE.Vector3(), i }; });
+    const ring = new THREE.TorusGeometry(.43, .022, 10, 48), rm = new THREE.MeshStandardMaterial({ color: '#8de8e2', roughness: .6 }); this.slots = DIR.map(() => { const r = new THREE.Mesh(ring, rm); this.group.add(r); return r; });
   }
   place(x, y, wd, ht) {
     this.group.position.set(x, y, 0); this.s = Math.min(wd / 6.4, ht / 5.2); this.group.scale.setScalar(this.s); const hw = wd / this.s / 2, hh = ht / this.s / 2;
