@@ -27,7 +27,7 @@ export async function createWorld({ canvas, mat, still, onLost, hooks }) {
   const B = '/build/', tl = new THREE.TextureLoader(), gl = new GLTFLoader(), an = Math.min(8, r.capabilities.getMaxAnisotropy());
   const T = (f, srgb, rep = true) => tl.loadAsync(`${B}tex/${f}.webp`).then(t => { if (rep) t.wrapS = t.wrapT = THREE.RepeatWrapping; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = an; return t; });
   const geo = f => gl.loadAsync(`${B}models/${f}.glb`).then(g => { const out = []; g.scene.updateMatrixWorld(true); g.scene.traverse(o => { if (o.isMesh) { const q = o.geometry, n = new THREE.BufferGeometry(); for (const k in q.attributes) { const a = q.attributes[k], arr = new Float32Array(a.count * a.itemSize); for (let i = 0; i < a.count; i++) for (let j = 0; j < a.itemSize; j++) arr[i * a.itemSize + j] = a.getComponent(i, j); n.setAttribute(k, new THREE.BufferAttribute(arr, a.itemSize)); } n.setIndex(q.index); n.applyMatrix4(o.matrixWorld); out.push([o.material.name || o.name, n]); } }); return out; });
-  const names = ['felt', 'orn_n', 'orn_m', 'asyk_n', 'asyk_m'], [loaded, big, lil] = await Promise.all([Promise.all(names.map(n => T(n))), geo('asyk'), geo('asyk_s')]);
+  const names = ['felt', 'orn_n', 'orn_m', 'asyk_n', 'asyk_m'], [loaded, big, lil] = await Promise.all([Promise.all(names.map(n => T((small ? 's/' : '') + n))), geo('asyk'), geo('asyk_s')]);
   const tex = Object.fromEntries(names.map((n, i) => [n, loaded[i]])); tex.asyk_n.flipY = tex.asyk_m.flipY = false; tex.asyk_n.needsUpdate = tex.asyk_m.needsUpdate = true;
 
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(FOV, 1, .5, 400); scene.background = new THREE.Color(); scene.fog = new THREE.Fog('#fff', 60, 90);
@@ -59,7 +59,7 @@ export async function createWorld({ canvas, mat, still, onLost, hooks }) {
     const panels = ps.map((el, i) => { const b = box(el), p = PANELS[el.dataset.panel], y0 = i ? wy(b.top) : 400, y1 = i === ps.length - 1 ? -9999 : wy(b.top + b.h); u.uP.value[i].set(y0 === 400 ? 0 : y0, y1, p.con, p.sc * clamp(W / 1200, .62, 1)); if (!i) u.uP.value[i].x = 0; u.uQ.value[i].set(p.cord, p.rel, 0, 0); u.uCa.value[i].set(p.ca); u.uCb.value[i].set(p.cb); u.uCc.value[i].set(p.cc); return { top: b.top, end: b.top + b.h, c: new THREE.Color(p.ca) }; });
     sk = clamp(W / 1080, .62, 1.3); saka.s = sk; const wide = W > 820;
     const hero = box(document.getElementById('top')); layout = { wide, throws: [] }; const tb = Math.min(.74, low(document.querySelector('.hero-in'))); const px = v => ({ x: v.x / U + W / 2, y: -v.y / U }), hp = px(spot(wide ? .44 : .06, wide ? -.20 : 1 - 2 * (tb + (1 - tb) * .56), 0));
-    const throws = [...document.querySelectorAll('[data-throw]')].map((el, i) => { const b = box(el); return { side: el.dataset.throw, top: b.top, h: b.h, ...px(spot(wide ? .42 : .04, wide ? -.16 : -.44, b.top + (b.h - H) * .66)), i, yaw: [.45, -.5, .7, -.35, .3][i], el }; });
+    const land = wide ? .66 : .90, throws = [...document.querySelectorAll('[data-throw]')].map((el, i) => { const b = box(el); return { side: el.dataset.throw, land, top: b.top, h: b.h, ...px(spot(wide ? .42 : .04, wide ? -.16 : -.44, b.top + (b.h - H) * land)), i, yaw: [.45, -.5, .7, -.35, .3][i], el }; });
     bones = [];
     const add = (color, scale, fn) => { if (bones.length < MAXB) bones.push(Object.assign(new Bone(support, scale), { color: new THREE.Color(color), fn, y: 0 })); };
     // a line of dyed asyks beyond the hero: the row players aim at
@@ -88,14 +88,16 @@ export async function createWorld({ canvas, mat, still, onLost, hooks }) {
     const m = document.getElementById('matchStage'), mo = document.getElementById('molStage'); if (extras.match && m) { const b = box(m); extras.match.place(wx(b.x), wy(b.y), Math.min(b.w, b.h) * U); extras.match.py = b.y; }
     if (extras.mol && mo) { const b = box(mo); extras.mol.place(wx(b.x), wy(b.y), b.w * U, b.h * U); extras.mol.py = b.y; }
     document.querySelectorAll('.phone').forEach((el, i) => { const b = box(el); let p = phones[i]; if (p) { scene.remove(p); p.geometry.dispose(); } const w = (b.w + 20) * U, h = (b.h + 20) * U; p = phones[i] = new THREE.Mesh(new RoundedBoxGeometry(w, h, .16, 5, .075), pmat); const s2 = new THREE.Shape(), rr = .40 * clamp(b.w / 300, .7, 1); s2.moveTo(-w / 2 + rr, -h / 2); s2.lineTo(w / 2 - rr, -h / 2); s2.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + rr); s2.lineTo(w / 2, h / 2 - rr); s2.quadraticCurveTo(w / 2, h / 2, w / 2 - rr, h / 2); s2.lineTo(-w / 2 + rr, h / 2); s2.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - rr); s2.lineTo(-w / 2, -h / 2 + rr); s2.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + rr, -h / 2); p.geometry.dispose(); p.geometry = new THREE.ExtrudeGeometry(s2, { depth: .10, bevelEnabled: true, bevelSize: .03, bevelThickness: .03, bevelSegments: 4, curveSegments: 14 }); p.position.set(wx(b.x), wy(b.y), -.06); p.castShadow = true; scene.add(p); });
-    const vt = layout.throws.find(t => t.side === 'shik'); if (extras.headset && vt) { const g = extras.headset, wd = layout.wide; const h = spot(wd ? .12 : -.3, wd ? .42 : 1 - 2 * (low(vt.el.querySelector('.throw-txt')) + .17), vt.top + (vt.h - H) * .66); g.position.set(h.x, h.y, 1.02 * sk * .92); g.rotation.set(0, 0, .28); g.scale.setScalar(sk * (wd ? 1.02 : .86)); g.py = vt.y; }
+    const vt = layout.throws.find(t => t.side === 'shik'); if (extras.headset && vt) { const g = extras.headset, wd = layout.wide; const h = spot(wd ? .12 : -.3, wd ? .42 : 1 - 2 * (low(vt.el.querySelector('.throw-txt')) + .22), vt.top + (vt.h - H) * vt.land); g.position.set(h.x, h.y, 1.02 * sk * .92); g.rotation.set(0, 0, .28); g.scale.setScalar(sk * (wd ? 1.02 : .86)); g.py = vt.y; }
   }
+  // upload textures and build shaders before the object is shown, so scrolling does not hitch
+  const warm = async o => { o.traverse(q => { const m = q.material; if (m) for (const k of ['map', 'normalMap']) if (m[k]) r.initTexture(m[k]); }); try { await r.compileAsync(o, cam, scene); } catch { /* compiled on first draw */ } scene.add(o); };
   // section toys load only when their section is near
   async function toy(name) {
     if (extras[name] !== undefined) return; extras[name] = null;
-    if (name === 'match') { const [tiles, wood] = await Promise.all([T('tiles', true, false), T('wood', true, false)]); tex.tiles = tiles; tex.wood = wood; extras.match = new Match(tex, hooks.score); scene.add(extras.match.group); }
-    if (name === 'mol') { await document.fonts.load('800 92px Rubik'); extras.mol = new Molecule(hooks.atoms); scene.add(extras.mol.group); }
-    if (name === 'headset') { const parts = await geo('headset'), g = new THREE.Group(), mm = { shell: { color: '#eceaf2', roughness: .32, clearcoat: .6, clearcoatRoughness: .2 }, gasket: { color: '#15131d', roughness: .55 }, strap: { color: '#2b2145', roughness: .8 } }; parts.forEach(([n, q]) => { const key = Object.keys(mm).find(x => n.startsWith(x)) || 'shell', o = new THREE.Mesh(q, new THREE.MeshPhysicalMaterial(mm[key])); o.castShadow = o.receiveShadow = true; g.add(o); }); extras.headset = g; scene.add(g); }
+    if (name === 'match') { const [tiles, wood] = await Promise.all([T('tiles', true, false), T('wood', true, false)]); tex.tiles = tiles; tex.wood = wood; extras.match = new Match(tex, hooks.score); await warm(extras.match.group); }
+    if (name === 'mol') { await document.fonts.load('800 92px Rubik'); extras.mol = new Molecule(hooks.atoms); await warm(extras.mol.group); }
+    if (name === 'headset') { const parts = await geo('headset'), g = new THREE.Group(), mm = { shell: { color: '#eceaf2', roughness: .32, clearcoat: .6, clearcoatRoughness: .2 }, gasket: { color: '#15131d', roughness: .55 }, strap: { color: '#2b2145', roughness: .8 } }; parts.forEach(([n, q]) => { const key = Object.keys(mm).find(x => n.startsWith(x)) || 'shell', o = new THREE.Mesh(q, new THREE.MeshPhysicalMaterial(mm[key])); o.castShadow = o.receiveShadow = true; g.add(o); }); await warm(g); extras.headset = g; }
     placeExtras(); hooks.ready(name); need = 4; kick();
   }
 
@@ -122,11 +124,12 @@ export async function createWorld({ canvas, mat, still, onLost, hooks }) {
     sun.position.set(-5.2 + (ptr.x - .5) * 3.4 * (k + .15), cy + 6.4, 9.5); sun.target.position.set(0, cy, 0); const ex = Math.max(W, 700) * U * .56 + 2, ey = H * U * .62 + 2 + k * 3; Object.assign(sun.shadow.camera, { left: -ex, right: ex, top: ey, bottom: -ey, near: 1, far: 26 }); sun.shadow.camera.updateProjectionMatrix();
     // the golden saka: which throw are we in?
     let ti = T_.findIndex(t => s < t.top + t.h); if (ti < 0) ti = T_.length - 1; const t = T_[ti];
-    T_.forEach((q, i) => { const from = i ? q.top - H * .02 : H * .10, to = q.top + (q.h - H) * .66; q.q = still ? 1 : clamp((s - from) / (to - from)); });
+    T_.forEach((q, i) => { const from = i ? q.top - H * .02 : H * .10, to = q.top + (q.h - H) * q.land; q.q = still ? 1 : clamp((s - from) / (to - from)); });
     const inHero = ti === 0 && t.q <= 0 && !still || still && s < H * .6; A.set(wx(layout.hp.x), wy(layout.hp.y), 0);
     if (toss) { toss.t += dt / toss.dur; const l = clamp(toss.t); Bv.copy(A); saka.fly(Bv.clone().add(new THREE.Vector3(-.5, -.9, 0)), Bv, toss.q, l, 3.0 * sk, 2, .3); if (l < .1) saka.q.copy(Q.copy(toss.from).slerp(saka.q, l * 10)); live = true; if (l >= 1) { heroQ.copy(toss.q); const f = toss.done; toss = null; f && f(); } }
     else if (inHero) saka.rest(A.x, A.y, heroQ);
-    else { Bv.set(wx(t.x), wy(t.y), 0); const from = ti ? new THREE.Vector3(Bv.x - 1.2, wy(t.top - H * .5), 0) : A; if (still) saka.rest(Bv.x, Bv.y, pose(t.side, t.yaw, Q)); else { saka.fly(from, Bv, pose(t.side, t.yaw, Q), t.q, (ti ? 3.2 : 2.6) * sk, 2, .22); if (!ti && t.q < .12) saka.q.copy(heroQ).slerp(new THREE.Quaternion().copy(saka.q), t.q / .12); } }
+    // on phones it rolls in from the side, clear of the text
+    else { Bv.set(wx(t.x), wy(t.y), 0); const from = ti ? layout.wide ? new THREE.Vector3(Bv.x - 1.2, wy(t.top - H * .5), 0) : new THREE.Vector3(Bv.x + (ti % 2 ? 1 : -1) * W * U * 1.3, Bv.y - H * U * .22, 0) : A; if (still) saka.rest(Bv.x, Bv.y, pose(t.side, t.yaw, Q)); else { saka.fly(from, Bv, pose(t.side, t.yaw, Q), t.q, (ti ? 3.2 : 2.6) * sk, 2, .22); if (!ti && t.q < .12) saka.q.copy(heroQ).slerp(new THREE.Quaternion().copy(saka.q), t.q / .12); } }
     { const g = ground.u, i = Math.max(0, layout.panels.findIndex(p => -saka.p.y / U >= p.top && -saka.p.y / U < p.end)); mirror.uFa.value.copy(g.uCa.value[i]); mirror.uFb.value.copy(g.uCb.value[i]); mirror.uFc.value.copy(g.uCc.value[i]); mirror.uFo.value.set(g.uP.value[i].x, g.uP.value[i].w); }
     sakaM.visible = !ti || t.q > 0; sakaM.position.copy(saka.p); sakaM.quaternion.copy(saka.q); sakaM.scale.setScalar(sk); let nb = 0; const blob = (p, w) => { const h = clamp(1 - (p.z / w) * .55); M.compose(A.set(p.x + p.z * .06, p.y - p.z * .06, .004 + nb * .00005), Q.identity(), S.setScalar(Math.max(.001, w * 2.5 * h))); blobs.setMatrixAt(nb++, M); };
     if (sakaM.visible) blob(saka.p, sk); let ni = 0;
@@ -152,7 +155,7 @@ export async function createWorld({ canvas, mat, still, onLost, hooks }) {
   document.getElementById('matchStage')?.addEventListener('keydown', e => { if (extras.match?.key(e.key)) { e.preventDefault(); kick(); } });
   document.querySelectorAll('.rows button, .work h3').forEach(el => el.addEventListener('pointerenter', () => { const a = el.querySelector('[data-asyk]'); if (!a || still) return; const b = box(a), o = bones.find(q => Math.abs(q.py - b.y) < 6 && Math.abs(q.p.x - wx(b.x)) < .1); if (o && !o.hop) { o.hop = 1; kick(); } }));
   try { await r.compileAsync(scene, cam); } catch { /* compile on first frame instead */ }
-  need = 6; kick();
+  need = 6; kick(); if (!small && !navigator.connection?.saveData) setTimeout(async () => { for (const n of ['match', 'headset', 'mol']) await toy(n); }, 2500);
   return {
     toss(done) { if (toss || still) return null; const i = SIDES.indexOf(heroSide), side = SIDES[(i + 1 + Math.floor(Math.random() * 3)) % 4]; heroSide = side; heroYaw = .3 + Math.random() * .7; toss = { t: 0, dur: 1.5, from: saka.q.clone(), q: pose(side, heroYaw), done: () => done(side) }; kick(); return side; },
     addAtom() { extras.mol?.add(); kick(); }, refresh() { measure(); kick(); }, get tilt() { return k; }, stop() { dead = true; }, info: () => ({ dpr, calls: r.info.render.calls, tris: r.info.render.triangles, k }),

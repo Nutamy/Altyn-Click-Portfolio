@@ -25,7 +25,7 @@ uniform vec4 uBox[2],uView; uniform float uK; vec3 gN; float gAO;`)
   // Behind the headline the same pattern is sewn tone on tone, so the text stays readable. uBox: centre and half size of a text block on screen
   vec2 sc=(gl_FragCoord.xy-uView.zw)/uView.xy; float calm=0.; for(int i=0;i<2;i++){ vec2 q=max(abs(sc-uBox[i].xy)-uBox[i].zw,0.)*vec2(uView.x/uView.y,1.); calm=max(calm,1.-smoothstep(.0,.30,length(q))); } calm*=step(.9,P.z);
   vec3 base=mix(ca,cb,ap*P.z*(1.-calm*.62)); vec3 quiet=mix(ca,cb,.45)*1.12; base=mix(base,mix(cc,quiet,calm*.94),clamp(cord*Q.x,0.,1.));
-  vec2 vg=(sc-vec2(.62,.46))*vec2(1.,.8); base*=mix(1.,mix(1.16,.52,smoothstep(.12,.78,length(vg))),uK)*(1.-calm*.34);
+  vec2 vg=(sc-vec2(.62,.46))*vec2(1.,.8); base*=mix(1.,mix(1.16,.52,smoothstep(.12,.78,length(vg))),uK)*(1.-calm*.53);
   float tone=(f1.b-.5)*.62+(f2.b-.5)*.50; base*=1.+tone*(1.-cord*.7);
   base=mix(base,vec3(dot(base,vec3(.3,.6,.1)))*1.25+.02,clamp((f1.b-.62)*.9,0.,.16));
   gAO=mix(1.,om.g,Q.y*.62);
@@ -34,7 +34,7 @@ uniform vec4 uBox[2],uView; uniform float uK; vec3 gN; float gAO;`)
   float in_=smoothstep(r+.008,r-.008,as);
   float edge=exp(-max(as-r,0.)*9.); gAO*=1.-edge*.5; n.y+=sign(seam)*edge*-.35*(1.-in_);
   if(as<r+.02){ float c=as/r, ph=wp.x*30.+seam*24.; float st=sin(ph); vec2 rn=vec2(-cos(ph)*.55,seam/r*1.1); n=mix(n,rn+(f1.rg*2.-1.)*.35,in_);
-    base=mix(base,mix(cc,vec3(.93,.90,.82),.65)*(.62+.38*smoothstep(-1.,.3,st))*(1.+tone),in_); gAO=mix(gAO,1.-c*c*.45,in_); }
+    base=mix(base,mix(cc,vec3(.93,.90,.82),.65)*(.62+.38*smoothstep(-1.,.3,st))*(1.+tone)*(1.-calm*.72),in_); gAO=mix(gAO,1.-c*c*.45,in_); }
   gN=normalize(vec3(n,1.)); diffuseColor.rgb*=base;`)
       .replace('#include <normal_fragment_maps>', 'normal=normalize((viewMatrix*vec4(gN,0.)).xyz);')
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=gAO; reflectedLight.directDiffuse*=mix(1.,gAO,.55); reflectedLight.indirectSpecular*=.3;')

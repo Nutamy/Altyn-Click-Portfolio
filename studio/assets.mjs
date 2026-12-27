@@ -3,7 +3,7 @@ import sharp from 'sharp';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { quantize, weld } from '@gltf-transform/functions';
-import { mkdirSync, copyFileSync, existsSync, readdirSync } from 'node:fs';
+import { mkdirSync, copyFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const S = dirname(fileURLToPath(import.meta.url)), O = join(S, 'out'), P = join(S, 'public');
@@ -26,5 +26,8 @@ const img = (src, out, w, h, pos) => existsSync(src) ? sharp(src).resize(w, h, {
 const jobs = [tex('felt', 1024, 88), tex('orn_n', 1536, 86), tex('orn_m', 1024, 84), tex('asyk_n', 1024, 88), tex('asyk_m', 1024, 82), model('asyk'), model('asyk_s'), model('headset'), tiles(), img(join(HIM, '32-Val-CH4.png'), 'himlab.webp', 1440, 900)];
 if (CAPS) jobs.push(img(CAPS + '/snow-1.png', 'snow.webp', 1440, 900), img(CAPS + '/winter-1.png', 'winter.webp', 1440, 900), img(CAPS + '/sort-1.png', 'sort.webp', 540, 960), img(CAPS + '/pin-1.png', 'pin.webp', 540, 960));
 await Promise.all(jobs);
+// Phones get lighter copies: same names under tex/s/
+mkdirSync(join(P, 'tex/s'), { recursive: true });
+await Promise.all([['felt', 640, 74], ['orn_n', 1024, 78], ['orn_m', 768, 74], ['asyk_n', 512, 82], ['asyk_m', 512, 78]].map(([f, n, q]) => sharp(join(O, f + '.png')).resize(n, n, { kernel: 'lanczos3' }).webp({ quality: q, effort: 6, smartSubsample: true }).toFile(join(P, 'tex/s', f + '.webp'))));
 copyFileSync(join(O, 'asyk_poses.json'), join(S, 'src/world/poses.json'));
-for (const d of ['tex', 'models', 'img']) for (const f of readdirSync(join(P, d))) console.log(d, f, ((await sharp(join(P, d, f)).toBuffer().catch(() => null)) ? '' : ''));
+for (const d of ['tex', 'tex/s', 'models', 'img']) for (const f of readdirSync(join(P, d))) console.log(d, f, statSync(join(P, d, f)).size >> 10, 'KB');
