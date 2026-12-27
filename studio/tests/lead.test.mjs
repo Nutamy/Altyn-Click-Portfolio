@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as lead from '../../functions/api/lead.js';
+import * as promo from '../../functions/api/promo.js';
+let sent; globalThis.fetch = async (u, o) => { assert.match(String(u), /^https:\/\/api\.telegram\.org\//); sent = JSON.parse(o.body).text; return new Response('{}'); };
+const env = { TELEGRAM_BOT_TOKEN: 'x', CHAT_ID: '1', PROMO_CODES: 'TEST20:20' }, ok = { name: 'Тест', contact: '+7 700 000 00 00', consent: 'yes' };
+const post = async (body, h = {}, fn = lead) => { sent = null; const r = await fn.onRequestPost({ env, request: new Request('https://site.test/api/x', { method: 'POST', headers: { 'content-type': 'application/json', ...h }, body: JSON.stringify(body) }) }); return { status: r.status, ...(await r.json()) }; };
+test('direction and idea reach the message, escaped', async () => { const r = await post({ ...ok, service: 'vr', idea: '<b>урок</b> & тест' }); assert.equal(r.ok, true); assert.match(sent, /Направление:<\/b> VR/); assert.match(sent, /&lt;b&gt;урок&lt;\/b&gt; &amp; тест/); assert.doesNotMatch(sent, /Расчёт/); });
+test('unknown direction is dropped, including prototype keys', async () => { for (const service of ['hack', 'toString', '__proto__', { a: 1 }]) { await post({ ...ok, service }); assert.doesNotMatch(sent, /Направление/); } });
+test('idea is cut at 800 characters', async () => { await post({ ...ok, idea: 'я'.repeat(5000) }); assert.equal(sent.match(/я{100,}/)[0].length, 800); });
+test('old form without new fields still works and shows the price', async () => { await post({ ...ok, options: 'lang,quiz', promo: 'test20' }); assert.match(sent.replace(/\s/g, ' '), /165 000 ₸ − 33 000 ₸ = <b>132 000 ₸/); });
+test('price cannot be sent from the browser', async () => { await post({ ...ok, service: 'sites', total: 1, price: 1, options: 'lang,free' }); assert.match(sent.replace(/\s/g, ' '), /Расчёт:<\/b> 150 000 ₸/); });
+test('consent, contact and required fields are checked', async () => { assert.equal((await post({ ...ok, consent: '' })).error, 'consent'); assert.equal((await post({ ...ok, contact: '12' })).error, 'contact'); assert.equal((await post({ ...ok, name: ' ' })).error, 'required'); assert.equal(sent, null); });
+test('honeypot answers ok and sends nothing', async () => { assert.equal((await post({ ...ok, website: 'x' })).ok, true); assert.equal(sent, null); });
+test('foreign origin is refused', async () => { assert.equal((await post(ok, { origin: 'https://evil.test' })).status, 403); assert.equal(sent, null); });
+test('promo endpoint', async () => { assert.equal((await post({ code: 'test 20' }, {}, promo)).percent, 20); assert.equal((await post({ code: 'nope' }, {}, promo)).ok, false); });

@@ -4,11 +4,13 @@
 
 import { PRICES, json, badOrigin, findPromo, discountFor } from './promo.js';
 
-const LIMITS = { lang: 5, name: 80, contact: 120, link: 300, promo: 32, utm_source: 100, utm_medium: 100, utm_campaign: 100 };
+const LIMITS = { lang: 5, name: 80, contact: 120, service: 10, idea: 800, link: 300, promo: 32, utm_source: 100, utm_medium: 100, utm_campaign: 100 };
 
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 // Site language the visitor wrote from: tells the owner which language to reply in
 const LANGS = { ru: 'русский', kk: 'қазақша', en: 'English' };
+// Only these ids are accepted; anything else is dropped
+const SERVICES = { sites: 'сайт', games: 'игра', ads: 'плейбл (реклама игры)', vr: 'VR / обучение', unsure: 'пока не знает' };
 const fmt = n => n.toLocaleString('ru-RU').replace(/ /g, ' ');
 
 // Turnstile check runs only when TURNSTILE_SECRET is set, so the form keeps working before setup
@@ -68,6 +70,8 @@ export async function onRequestPost({ request, env }) {
     `<b>Имя:</b> ${esc(f.name)}`,
     `<b>Контакт:</b> ${esc(f.contact)}`,
     f.lang && f.lang !== 'ru' && LANGS[f.lang] && `<b>Язык сайта:</b> ${LANGS[f.lang]}`,
+    Object.hasOwn(SERVICES, f.service) && `<b>Направление:</b> ${SERVICES[f.service]}`,
+    f.idea && `<b>Идея:</b> ${esc(f.idea)}`,
     f.link && `<b>Сайт/Instagram/2ГИС:</b> ${esc(f.link)}`,
     optIds.length && `<b>Опции:</b> ${optIds.map(id => PRICES.options[id].title).join(', ')}`,
   ];
@@ -77,7 +81,9 @@ export async function onRequestPost({ request, env }) {
   } else if (promo) {
     lines.push(`<b>Промокод:</b> ${esc(promo.code)} — ${promo.reason === 'expired' ? 'срок истёк' : 'не найден'}, скидка не применена`);
   }
-  lines.push(`<b>Расчёт:</b> ${fmt(subtotal)} ₸${discount ? ` − ${fmt(discount)} ₸ = <b>${fmt(subtotal - discount)} ₸</b>` : ''}`);
+  // The landing page price says nothing about a game or a VR lesson
+  const priced = !['games', 'ads', 'vr'].includes(f.service) || optIds.length;
+  if (priced) lines.push(`<b>Расчёт${f.service && f.service !== 'sites' ? ' (по тарифу лендинга)' : ''}:</b> ${fmt(subtotal)} ₸${discount ? ` − ${fmt(discount)} ₸ = <b>${fmt(subtotal - discount)} ₸</b>` : ''}`);
   const utm = [f.utm_source, f.utm_medium, f.utm_campaign].filter(Boolean).map(esc).join(' / ');
   if (utm) lines.push(`<b>Источник (utm):</b> ${utm}`);
   lines.push('<b>Согласие на обработку ПД:</b> да');

@@ -5,7 +5,7 @@
 // percent — скидка в процентах от суммы с опциями; amount — фиксированная скидка в тенге;
 // until — последний день действия (включительно, по времени Алматы), необязательно.
 
-// Must match BASE_PRICE and the option cards (data-opt / data-price) in index.html
+// Must match BASE in studio/src/main.js and data-price in studio/content/page.mjs
 export const PRICES = {
   base: 120000,
   options: {
