@@ -75,17 +75,17 @@ window.I18N = {
     elara: {
       cat: 'Dental clinic',
       tag: 'Dentistry where you know the price before treatment',
-      tagline: 'No surprise bills: exam, X-rays and a treatment plan before you’re in the chair',
-      about: 'Landing page for ELARA Dental, a new clinic in Almaty offering treatment, cosmetic dentistry and prosthetics for adults and children. It’s aimed at people who keep putting off the dentist because of a bad past experience and fear of an unexpected bill. The goal was to give a new clinic with no reviews real reasons to be trusted, and lead visitors to book a consultation with a treatment plan.',
+      tagline: 'A 3D consulting room where a priced treatment plan fills in before your eyes',
+      about: 'Website for ELARA Dental, a new clinic in Almaty offering treatment, cosmetic dentistry and prosthetics for adults and children. Many people put off a visit because of a bad past experience and fear of an unexpected bill. I set out to show the appointment step by step and make it clear that the price is known before treatment.',
       done: [
-        'A “from fear to trust” UX structure: a “Sound familiar?” block with the four typical reasons people put off seeing a dentist.',
-        'A three-step visit: on-site diagnostics with X-rays → a treatment plan with prices → treatment only once the patient agrees.',
-        'Facts on the first screen: 4 treatment areas, 3 types of imaging, 1 visit before the treatment plan, 0 hidden charges.',
-        'A service catalogue in an accordion: diagnostics, general dentistry, cosmetic, prosthetics — without overloading the page.',
-        'A “Trust you can verify” block: equipment, the full cycle in-house and a written plan instead of reviews a new clinic doesn’t have yet.',
-        'A calm blue-grey palette, an FAQ that tackles awkward questions and consultation CTAs throughout.'
+        'The site opens in a bright room by the window. The camera moves around it, and each patient worry has its own spot: the one about a child sits next to a wooden elephant, the one about a big bill next to a blank plan.',
+        'Three types of imaging are shown on a model of the teeth: the close-up X-ray frame follows the cursor, then both jaws unroll into a panorama, and the 3D scan is viewed slice by slice.',
+        'The treatment plan fills in line by line: exam, stages, total, consent. The name typed in the booking form appears on the sheet in ink.',
+        'The four treatment areas sit on shelves: a filling settles into a tooth, a shade guide fans out, a crown drops into place.',
+        'The new clinic has no reviews yet, and the site says so openly: an empty book lies on the side table, next to a list of things you can check on site.',
+        'Separate camera angles for phones, plus versions without animation and without 3D. While the scene loads, you can already scroll and read the page.'
       ],
-      highlight: 'A new clinic has no reviews, and the site doesn’t pretend otherwise. Instead of social proof it offers verifiable facts: CBCT and panoramic X-rays on site, a treatment plan with the total in your hands, and an honest “be the first to leave a review” badge.'
+      highlight: 'The main idea needs no words: the plan starts blank, and by the end of the page it shows the stages, the total and the consent. I built the room, the teeth and the light in 3D for this site, with no stock photos. The site openly states that this is not the clinic’s interior.'
     },
     alba: {
       cat: 'Beauty salon',
