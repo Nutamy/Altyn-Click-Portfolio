@@ -134,19 +134,19 @@ window.I18N = {
       highlight: 'The “Thought → Movement → Creativity” design block visualises the center’s method instead of just describing it. Parents grasp Tropinka’s approach before reading the program, while the soft natural palette and the image of a path create a sense of safety and care from the very first second.'
     },
     steps: {
-      cat: 'Child development center',
-      tag: 'Every step is growth — and every step is visible',
-      tagline: 'Transparency you can see: live cameras and progress checks',
-      about: 'Landing page for Steps, a child development center in Almaty for ages 1.5–7 (speech development, logic, school readiness). It’s aimed at parents who worry about the unknown — “what actually happens with my child there?” The goal was to turn that worry into a free trial-class booking through transparency.',
+      cat: 'Kids’ center concept',
+      tag: 'A stacking toy that grows with the child',
+      tagline: 'A 3D website where parents see every step',
+      about: 'Concept website for a child development center in Almaty, ages 1.5 to 7. What often worries parents is the unknown: what happens in class while I’m not there. My goal was to show it rather than promise it, and to lead parents to a trial-class booking.',
       done: [
-        'A UX structure that addresses fears one by one: settling in without tears, visible progress, no hidden extras, a stable team of teachers.',
-        'Transparency as a core value: online cameras and class streams, monthly progress checks and sign-up with no commitment.',
-        'Expandable cards from the psychologist and speech therapist that answer parents’ specific questions.',
-        'Three plans with a “what’s included” table: 15,900–38,900 ₸.',
-        'A short sign-up form for a free trial class, with a promise of a Telegram reply within 15 minutes.',
-        'A warm cream palette and soft, playful visuals.'
+        'The main character is a wooden stacking toy in a red hat. As you scroll, it climbs a playroom staircase built around the letters S-T-E-P-S and gains rings along the way. Four rings stand for four age groups.',
+        'A class stream on a phone: its screen shows the same room in real time, filmed by a camera on the wall. You can wave to the little one.',
+        'Advice from a psychologist, a speech therapist, a special education teacher and a neuropsychologist opens right on the page and answers specific questions parents ask.',
+        'Three plans with a “what’s included” table and monthly prices: 15,900, 27,900 and 38,900 ₸.',
+        'A short sign-up form: name, phone and the child’s age. The chosen plan is filled in automatically.',
+        'Separate camera angles for phones, plus versions without animation and without 3D. While the scene loads, you can already scroll and read the page.'
       ],
-      highlight: 'The headline “Every step is growth” is backed by a concrete feature: access to class streams and monthly progress checks. Parents don’t just take it on trust — they see the progress and can make sure their child is safe.'
+      highlight: 'You can see the child grow without a word: by the last step the toy wears all four rings. I built the room, the toys and the light in 3D for this site, with no stock photos. The site says openly that it’s a concept and that requests aren’t sent anywhere.'
     },
     targetolog: {
       name: 'Azamat Zhenisuly',
