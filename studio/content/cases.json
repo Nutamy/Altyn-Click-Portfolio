@@ -103,47 +103,47 @@
    "name": "ELARA Dental",
    "cat": "Стоматология",
    "tag": "Стоматология с ценой, известной до лечения",
-   "tagline": "Цена без сюрпризов: осмотр, снимки и план лечения — до кресла",
-   "about": "Лендинг новой стоматологической клиники ELARA Dental в Алматы: лечение, эстетика и протезирование для взрослых и детей. Для тех, кто откладывает визит из-за прошлого неудачного опыта и страха неожиданного счёта. Задача — дать новой клинике без отзывов аргументы доверия и привести к записи на консультацию с планом лечения.",
+   "tagline": "3D-кабинет, где план лечения с ценой заполняется на глазах",
+   "about": "Сайт новой стоматологической клиники ELARA Dental в Алматы: лечение, эстетика и протезирование для взрослых и детей. Многие откладывают визит из-за прошлого неудачного опыта и страха неожиданного счёта. Я поставила себе задачу показать приём по шагам и объяснить, что цена известна до лечения.",
    "done": [
-    "UX-структура «от страха к доверию»: блок «Знакомая ситуация?» с четырьмя типичными причинами, по которым откладывают стоматолога.",
-    "Сценарий приёма в три шага: диагностика со снимками на месте → план лечения с ценой → лечение только после согласия пациента.",
-    "Факты в первом экране: 4 направления лечения, 3 вида снимков, 1 визит до плана лечения, 0 скрытых доплат.",
-    "Каталог услуг аккордеоном: диагностика, терапия, эстетика, протезирование — без перегрузки страницы.",
-    "Блок «Доверие, которое можно проверить»: оборудование, полный цикл в клинике и письменный план вместо отзывов, которых у новой клиники ещё нет.",
-    "Спокойная сине-серая палитра, FAQ с «неудобными» вопросами и сквозные CTA на консультацию."
+    "Сайт начинается в светлом кабинете у окна. Камера обходит комнату, и у каждого сомнения пациента своё место: про ребёнка написано рядом с деревянным слоником, про большой счёт рядом с пустым бланком плана.",
+    "Три вида снимков показаны на модели зубов: рамка прицельного снимка идёт за курсором, потом обе челюсти разворачиваются в панораму, а объёмный снимок листается слой за слоем.",
+    "План лечения заполняется по строкам: осмотр, этапы, итог, согласие. Имя из формы записи появляется на листе чернилами.",
+    "Четыре направления стоят на полках: пломба садится в зуб, раскрывается шкала оттенков, коронка встаёт на место.",
+    "Отзывов у новой клиники ещё нет, и сайт говорит об этом прямо: на столике лежит пустая книга, а рядом перечислено то, что можно проверить на месте.",
+    "Свои ракурсы для телефона, версии без анимации и без 3D. Пока сцена загружается, страницу уже можно листать и читать."
    ],
-   "highlight": "У новой клиники нет отзывов, и сайт не делает вид, что они есть. Вместо социальных доказательств — проверяемые факты: снимки КЛКТ и ОПТГ на месте, план лечения с итоговой суммой на руках и честная плашка «станьте первым, кто оставит отзыв»."
+   "highlight": "Главную мысль видно без слов: сначала бланк плана пустой, а к концу страницы на нём этапы, итог и согласие. Комнату, зубы и свет я собрала в 3D для этого сайта, без стоковых фотографий. Сайт честно предупреждает, что это не интерьер клиники."
   },
   "kk": {
    "cat": "Стоматология",
    "tag": "Бағасы емдеуден бұрын белгілі стоматология",
-   "tagline": "Тосын бағасыз: тексеру, суреттер және емдеу жоспары — креслоға отырмай тұрып",
-   "about": "Алматыдағы жаңа ELARA Dental стоматологиялық клиникасының лендингі: ересектер мен балаларға арналған емдеу, эстетика және протездеу. Бұрынғы сәтсіз тәжірибе мен күтпеген шоттан қорқып, дәрігерге баруды кейінге қалдыратындарға арналған. Міндет — әлі пікірі жоқ жаңа клиникаға сенім дәлелдерін беру және емдеу жоспары бар консультацияға жазылуға жетелеу.",
+   "tagline": "Бағасы бар емдеу жоспары көз алдыңызда толатын 3D-кабинет",
+   "about": "Алматыдағы жаңа ELARA Dental стоматологиялық клиникасының сайты: ересектер мен балаларға арналған емдеу, эстетика және протездеу. Көп адам бұрынғы сәтсіз тәжірибе мен күтпеген шоттан қорқып, дәрігерге баруды кейінге қалдырады. Мен қабылдауды қадам-қадаммен көрсетіп, бағаның емдеуден бұрын белгілі болатынын түсіндіруді мақсат еттім.",
    "done": [
-    "«Қорқыныштан сенімге» UX-құрылымы: стоматологқа баруды кейінге қалдыратын төрт типтік себебі бар «Таныс жағдай ма?» блогы.",
-    "Қабылдаудың үш қадамы: орнында суретке түсіріп диагностика → бағасы көрсетілген емдеу жоспары → емдеу тек пациент келіскен соң.",
-    "Алғашқы экрандағы фактілер: 4 емдеу бағыты, 3 түрлі сурет, емдеу жоспарына дейін 1 келу, 0 жасырын қосымша төлем.",
-    "Қызметтер каталогы аккордеон түрінде: диагностика, терапия, эстетика, протездеу — бетті шамадан тыс жүктемейді.",
-    "«Тексеруге болатын сенім» блогы: жабдық, клиникадағы толық цикл және жаңа клиникада әлі жоқ пікірлердің орнына жазбаша жоспар.",
-    "Сабырлы көк-сұр палитра, «ыңғайсыз» сұрақтарға жауап беретін FAQ және консультацияға шақыратын CTA әр блокта."
+    "Сайт терезе жанындағы жарық кабинеттен басталады. Камера бөлмені аралап өтеді, пациенттің әр күмәнінің өз орны бар: бала туралы сөз ағаш пілдің қасында, үлкен шот туралы сөз жоспардың бос бланкісінің қасында.",
+    "Суреттің үш түрі тіс моделінде көрсетілген: нысаналы сурет жақтауы курсорға ілеседі, кейін екі жақ сүйек панорамаға жайылады, ал көлемді сурет қабат-қабатымен ашылады.",
+    "Емдеу жоспары жол-жолымен толады: тексеру, кезеңдер, қорытынды, келісім. Жазылу формасындағы есім парақта сиямен пайда болады.",
+    "Төрт бағыт сөрелерде тұр: пломба тіске орнығады, реңктер шкаласы ашылады, коронка орнына түседі.",
+    "Жаңа клиникада әзірге пікірлер жоқ, сайт мұны ашық айтады: үстелшеде бос кітап жатыр, ал қасында орнында тексеруге болатын нәрселер аталған.",
+    "Телефонға арналған бөлек ракурстар, анимациясыз және 3D-сіз нұсқалар. Сахна жүктеліп жатқанда да бетті айналдырып, оқи беруге болады."
    ],
-   "highlight": "Жаңа клиниканың пікірлері жоқ, және сайт оларды бар етіп көрсетпейді. Әлеуметтік дәлелдердің орнына — тексеруге болатын фактілер: КЛКТ және ОПТГ суреттері орнында, қорытынды сомасы бар емдеу жоспары қолыңызда және «алғашқы пікір қалдырушы болыңыз» деген адал белгі."
+   "highlight": "Басты ой сөзсіз көрінеді: алдымен жоспар бланкісі бос, ал беттің соңында онда кезеңдер, қорытынды және келісім тұр. Бөлмені, тістерді және жарықты осы сайт үшін 3D-де өзім жинадым, стоктық фотосуреттер жоқ. Сайт бұл клиниканың интерьері емес екенін ашық ескертеді."
   },
   "en": {
    "cat": "Dental clinic",
    "tag": "Dentistry where you know the price before treatment",
-   "tagline": "No surprise bills: exam, X-rays and a treatment plan before you’re in the chair",
-   "about": "Landing page for ELARA Dental, a new clinic in Almaty offering treatment, cosmetic dentistry and prosthetics for adults and children. It’s aimed at people who keep putting off the dentist because of a bad past experience and fear of an unexpected bill. The goal was to give a new clinic with no reviews real reasons to be trusted, and lead visitors to book a consultation with a treatment plan.",
+   "tagline": "A 3D consulting room where a priced treatment plan fills in before your eyes",
+   "about": "Website for ELARA Dental, a new clinic in Almaty offering treatment, cosmetic dentistry and prosthetics for adults and children. Many people put off a visit because of a bad past experience and fear of an unexpected bill. I set out to show the appointment step by step and make it clear that the price is known before treatment.",
    "done": [
-    "A “from fear to trust” UX structure: a “Sound familiar?” block with the four typical reasons people put off seeing a dentist.",
-    "A three-step visit: on-site diagnostics with X-rays → a treatment plan with prices → treatment only once the patient agrees.",
-    "Facts on the first screen: 4 treatment areas, 3 types of imaging, 1 visit before the treatment plan, 0 hidden charges.",
-    "A service catalogue in an accordion: diagnostics, general dentistry, cosmetic, prosthetics — without overloading the page.",
-    "A “Trust you can verify” block: equipment, the full cycle in-house and a written plan instead of reviews a new clinic doesn’t have yet.",
-    "A calm blue-grey palette, an FAQ that tackles awkward questions and consultation CTAs throughout."
+    "The site opens in a bright room by the window. The camera moves around it, and each patient worry has its own spot: the one about a child sits next to a wooden elephant, the one about a big bill next to a blank plan.",
+    "Three types of imaging are shown on a model of the teeth: the close-up X-ray frame follows the cursor, then both jaws unroll into a panorama, and the 3D scan is viewed slice by slice.",
+    "The treatment plan fills in line by line: exam, stages, total, consent. The name typed in the booking form appears on the sheet in ink.",
+    "The four treatment areas sit on shelves: a filling settles into a tooth, a shade guide fans out, a crown drops into place.",
+    "The new clinic has no reviews yet, and the site says so openly: an empty book lies on the side table, next to a list of things you can check on site.",
+    "Separate camera angles for phones, plus versions without animation and without 3D. While the scene loads, you can already scroll and read the page."
    ],
-   "highlight": "A new clinic has no reviews, and the site doesn’t pretend otherwise. Instead of social proof it offers verifiable facts: CBCT and panoramic X-rays on site, a treatment plan with the total in your hands, and an honest “be the first to leave a review” badge."
+   "highlight": "The main idea needs no words: the plan starts blank, and by the end of the page it shows the stages, the total and the consent. I built the room, the teeth and the light in 3D for this site, with no stock photos. The site openly states that this is not the clinic’s interior."
   }
  },
  "alba": {
