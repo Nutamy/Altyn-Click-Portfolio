@@ -14,6 +14,9 @@ const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const TRIES = 3;
 // Percent, chance out of 100, stock. Must match functions/_lib/ny-game.js
 const PRIZES = [[90, 2, 3], [70, 8, 7], [60, 20, 15], [50, 45, null], [40, 25, null]];
+// Third tree of the day when the best gift is still 40%
+const LUCKY = [[90, 4], [70, 16], [60, 40], [50, 40]];
+const luckyNext = () => me.left === 1 && me.best === 40;
 const money = n => n.toLocaleString('ru-RU') + '\u00a0₸';
 const priceWith = percent => money(BASE_PRICE * (100 - percent) / 100);
 
@@ -81,7 +84,7 @@ const api = {
       return post().catch(e => { if (e.message === 'cookie') return post(); throw e; });
     }
     let roll = Math.random() * 100;
-    const won = PRIZES.find(p => (roll -= p[1]) < 0)[0];
+    const won = (luckyNext() ? LUCKY : PRIZES).find(p => (roll -= p[1]) < 0)[0];
     return { ...me, left: me.left - 1, best: Math.max(me.best, won), until: won > me.best ? almatyDay(CODE_DAYS) : me.until, code: 'NY27-DEMO24', won };
   },
   async read(r) {
@@ -238,6 +241,7 @@ const trees = n => n === 1 ? 'осталась 1 ёлка' : `остались $
 function renderState() {
   $('tries').textContent = me.claimed ? `Код ${me.code} уже в заявке, скидка ${me.best}% за вами. Ёлки можно собирать дальше просто так.`
     : me.over ? 'Игра закончилась 13 января.' + (me.code ? ` Ваш код действует до ${human(me.until)}.` : '')
+    : luckyNext() ? 'На сегодня осталась 1 ёлка, и она щедрее: меньше 50% не выпадет.'
     : me.left > 0 ? `На сегодня ${trees(me.left)}.`
     : 'Три ёлки на сегодня собраны. Завтра будут новые, а пока можно собирать без подарка.';
   $('myGift').hidden = !me.code;

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { DatabaseSync } from 'node:sqlite';
-import { gameState, drawGift, PRIZES, GAME_END } from '../../functions/_lib/ny-game.js';
+import { gameState, drawGift, PRIZES, LUCKY, GAME_END } from '../../functions/_lib/ny-game.js';
 import { networkOf } from '../../functions/_lib/guard.js';
 import { onRequestPost as promoPost } from '../../functions/api/promo.js';
 import { onRequestPost as leadPost } from '../../functions/api/lead.js';
@@ -26,13 +26,14 @@ const always = percent => ({ now: NOW, roll: () => percent });
 const post = (path, body, headers = {}) => new Request('https://altyn-click.com' + path, {
   method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://altyn-click.com', ...headers }, body: JSON.stringify(body) });
 
-test('odds add up to 100', () => assert.equal(PRIZES.reduce((s, p) => s + p[1], 0), 100));
+test('odds add up to 100', () => { for (const odds of [PRIZES, LUCKY]) assert.equal(odds.reduce((s, p) => s + p[1], 0), 100); });
 
 test('page, rules text and server publish the same odds', async () => {
   const read = name => readFile(new URL('../../gift/' + name, import.meta.url), 'utf8');
   const [js, html] = await Promise.all([read('gift.js'), read('index.html')]);
   assert.deepEqual(JSON.parse(js.match(/const PRIZES = (.+);/)[1]), PRIZES);
-  for (const [percent, chance] of PRIZES) assert.ok(html.includes(`${percent}% — ${chance} из 100`), `${percent}%`);
+  assert.deepEqual(JSON.parse(js.match(/const LUCKY = (.+);/)[1]), LUCKY);
+  for (const [percent, chance] of [...PRIZES, ...LUCKY]) assert.ok(html.includes(`${percent}% — ${chance} из 100`), `${percent}%`);
 });
 
 test('real draws follow the odds', async () => {
@@ -258,4 +259,36 @@ test('the database itself refuses values outside the rules', async () => {
   for (const sql of ['UPDATE players SET best = 100', 'UPDATE players SET used = 4', 'UPDATE stock SET remaining = -1', 'UPDATE stock SET remaining = 99', 'INSERT INTO stock VALUES (95, 1)']) {
     assert.throws(() => db.raw.exec(sql), /CHECK/, sql);
   }
+});
+
+test('third tree is luckier only while the best gift is 40%', async () => {
+  const db = d1(), seen = [];
+  const draw = (id, percent, now = NOW) => drawGift(db, id, id, { now, roll: odds => { seen.push(odds === LUCKY); return percent; } });
+  for (const p of [40, 40, 50]) await draw('unlucky', p);
+  for (const p of [40, 50, 40]) await draw('has50', p);
+  for (const p of [40, 40]) await draw('unlucky', p, NOW + DAY);
+  assert.deepEqual(seen, [false, false, true, false, false, false, false, false]);
+  await draw('next', 40); await draw('next', 40, NOW + DAY); await draw('next', 40, NOW + DAY);
+  seen.length = 0;
+  await draw('next', 60, NOW + DAY);
+  assert.deepEqual(seen, [true]);
+});
+
+test('two parallel requests cannot both be the lucky third tree', async () => {
+  const db = d1(), seen = [];
+  await drawGift(db, 'a', 'ip', always(40));
+  await Promise.all([1, 2].map(() => drawGift(db, 'a', 'ip', { now: NOW, roll: odds => { seen.push(odds === LUCKY); return 40; } })));
+  assert.equal(seen.filter(Boolean).length, 1);
+});
+
+test('real third draws follow the lucky odds and never give 40%', async () => {
+  const db = d1(), n = 3000, seen = {};
+  await gameState(db, null);
+  db.raw.exec('PRAGMA ignore_check_constraints = 1; UPDATE stock SET remaining = 100000');
+  for (let i = 0; i < n; i++) {
+    await drawGift(db, 'p' + i, 'ip' + i, always(40)); await drawGift(db, 'p' + i, 'ip' + i, always(40));
+    const { won } = await drawGift(db, 'p' + i, 'ip' + i, { now: NOW }); seen[won] = (seen[won] || 0) + 1;
+  }
+  assert.equal(seen[40], undefined);
+  for (const [p, c] of LUCKY) assert.ok(Math.abs((seen[p] || 0) - n * c / 100) < 5 * Math.sqrt(n * c / 100 * (1 - c / 100)), `${p}%: ${seen[p]}`);
 });

@@ -11,6 +11,8 @@ export const TRIES = 3; // per player per day
 const TRIES_PER_IP = 30;
 // Percent, chance out of 100, stock. Must match PRIZES in gift/gift.js
 export const PRIZES = [[90, 2, 3], [70, 8, 7], [60, 20, 15], [50, 45, null], [40, 25, null]];
+// Third tree of the day when the best gift is still 40%: doubled odds, 40% is out. Must match LUCKY in gift/gift.js
+export const LUCKY = [[90, 4], [70, 16], [60, 40], [50, 40]];
 const FALLBACK = 50; // replaces a limited gift that has run out
 
 const ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'; // no look-alikes: 0/O, 1/I/L
@@ -58,9 +60,9 @@ const randomBelow = n => {
 };
 const newCode = () => 'NY27-' + Array.from({ length: 6 }, () => ALPHABET[randomBelow(ALPHABET.length)]).join('');
 
-function rollPrize() {
+function rollPrize(odds) {
   let roll = randomBelow(100);
-  return PRIZES.find(p => (roll -= p[1]) < 0)[0];
+  return odds.find(p => (roll -= p[1]) < 0)[0];
 }
 
 async function hashIp(db, ip) {
@@ -123,8 +125,8 @@ export async function drawGift(db, id, ip, { now = Date.now(), roll = rollPrize 
   // A code that is already in a lead is final, otherwise a second gift would hide behind a spent code
   const attempt = await db.prepare(
     `UPDATE players SET used = CASE WHEN day = ?1 THEN used + 1 ELSE 1 END, day = ?1
-     WHERE id = ?2 AND claimed_at IS NULL AND (day <> ?1 OR used < ?3)`).bind(day, id, TRIES).run();
-  if (!attempt.meta.changes) {
+     WHERE id = ?2 AND claimed_at IS NULL AND (day <> ?1 OR used < ?3) RETURNING used`).bind(day, id, TRIES).first();
+  if (!attempt) {
     await giveBack();
     return { error: (await gameState(db, id, now)).claimed ? 'claimed' : 'limit' };
   }
@@ -132,7 +134,8 @@ export async function drawGift(db, id, ip, { now = Date.now(), roll = rollPrize 
   const limited = percent => PRIZES.some(p => p[0] === percent && p[2] !== null);
   const release = percent => db.prepare('UPDATE stock SET remaining = remaining + 1 WHERE percent = ?').bind(percent).run();
   const { best } = await db.prepare('SELECT best FROM players WHERE id = ?').bind(id).first();
-  let won = roll();
+  // `used` comes from the counting statement itself, so parallel requests cannot both be the third tree
+  let won = roll(attempt.used === TRIES && best === 40 ? LUCKY : PRIZES);
   // A limited gift leaves the stock only when it really becomes the player's best one
   let reserved = false;
   if (limited(won) && won > best) {
