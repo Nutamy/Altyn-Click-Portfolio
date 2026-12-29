@@ -3,6 +3,7 @@
 // so none of them ever reach the browser.
 
 import { PRICES, json, badOrigin, findPromo, discountFor } from './promo.js';
+import { markClaimed } from '../_lib/ny-game.js';
 
 const LIMITS = { lang: 5, name: 80, contact: 120, link: 300, promo: 32, utm_source: 100, utm_medium: 100, utm_campaign: 100 };
 
@@ -60,7 +61,7 @@ export async function onRequestPost({ request, env }) {
   // Price is recalculated from the server's own table; the browser only sends option ids
   const optIds = [...new Set(String(data.options ?? '').split(',').filter(id => PRICES.options[id]))];
   const subtotal = PRICES.base + optIds.reduce((sum, id) => sum + PRICES.options[id].price, 0);
-  const promo = findPromo(env, f.promo);
+  const promo = await findPromo(env, f.promo);
   const discount = discountFor(promo, subtotal);
 
   const lines = [
@@ -74,6 +75,8 @@ export async function onRequestPost({ request, env }) {
   if (promo && promo.valid) {
     const size = promo.percent ? `−${promo.percent}%` : `−${fmt(promo.amount)} ₸`;
     lines.push(`<b>Промокод:</b> ${esc(promo.code)} (${size}${promo.label ? ', ' + esc(promo.label) : ''})`);
+    if (promo.until) lines.push(`<b>Код действует до:</b> ${promo.until.split('-').reverse().join('.')}`);
+    if (promo.claimed) lines.push(`⚠️ Этот код уже был в заявке ${promo.claimed.split('-').reverse().join('.')}. Скидка положена на один заказ.`);
   } else if (promo) {
     lines.push(`<b>Промокод:</b> ${esc(promo.code)} — ${promo.reason === 'expired' ? 'срок истёк' : 'не найден'}, скидка не применена`);
   }
@@ -88,6 +91,9 @@ export async function onRequestPost({ request, env }) {
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ chat_id: env.CHAT_ID, text: lines.filter(Boolean).join('\n'), parse_mode: 'HTML', disable_web_page_preview: true }),
   });
+
+  // The lead is already delivered, so a database hiccup must not show the visitor an error
+  if (tg.ok && promo && promo.game && promo.valid) await markClaimed(env.GAME_DB, promo.code).catch(() => {});
 
   return tg.ok ? json({ ok: true }) : json({ ok: false, error: 'telegram' }, 502);
 }

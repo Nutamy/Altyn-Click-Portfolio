@@ -1,0 +1,319 @@
+'use strict';
+{
+const $ = id => document.getElementById(id);
+const BASE_PRICE = 120000; // must match BASE_PRICE in app.js
+const METRIKA_ID = 113005383;
+const SITE = 'https://altyn-click.com/';
+const LIVE = /(^|\.)altyn-click\.(com|pages\.dev)$/.test(location.hostname);
+// Local `wrangler pages dev` has the real API too, only without analytics
+const API = LIVE || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const CODE_DAYS = 30; // must match functions/_lib/ny-game.js
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const TRIES = 3;
+// Percent, chance out of 100, stock. Must match functions/_lib/ny-game.js
+const PRIZES = [[90, 1, 1], [70, 4, 2], [60, 10, 3], [50, 30, null], [40, 55, null]];
+const money = n => n.toLocaleString('ru-RU') + ' ₸';
+const priceWith = percent => money(BASE_PRICE * (100 - percent) / 100);
+
+/* ---------- Analytics: same counter as the main site, live domain only ---------- */
+if (LIVE) {
+  window.ym = window.ym || function () { (ym.a = ym.a || []).push(arguments); };
+  ym.l = Date.now();
+  const s = document.createElement('script');
+  s.async = true;
+  s.src = 'https://mc.yandex.ru/metrika/tag.js?id=' + METRIKA_ID;
+  document.head.append(s);
+  ym(METRIKA_ID, 'init', { webvisor: false, clickmap: true, accurateTrackBounce: true, trackLinks: true });
+  // Stay on the domain the visitor came to, so the promo API sees the same origin
+  document.querySelectorAll('[data-home]').forEach(a => { a.href = '/'; });
+}
+const track = (goal, params) => { if (LIVE) ym(METRIKA_ID, 'reachGoal', goal, params); };
+
+/* ---------- Gift state: the server decides on the live site, a local draw in the preview ---------- */
+const almatyDay = days => new Date(Date.now() + 5 * 3600e3 + days * 86400e3).toISOString().slice(0, 10);
+const MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+const human = iso => Number(iso.slice(8)) + ' ' + MONTHS[iso.slice(5, 7) - 1];
+
+let me = { left: TRIES, best: 0, code: null, until: null, stock: { 90: 1, 70: 2, 60: 3 }, over: false };
+const api = {
+  async load() {
+    if (!API) return me;
+    return this.read(await fetch('/api/game'));
+  },
+  async draw() {
+    if (API) {
+      const post = async () => this.read(await fetch('/api/game', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }));
+      // A refused first draw sets the player cookie, so one retry is enough
+      return post().catch(e => { if (e.message === 'cookie') return post(); throw e; });
+    }
+    let roll = Math.random() * 100;
+    const won = PRIZES.find(p => (roll -= p[1]) < 0)[0];
+    return { ...me, left: me.left - 1, best: Math.max(me.best, won), until: won > me.best ? almatyDay(CODE_DAYS) : me.until, code: 'NY27-DEMO24', won };
+  },
+  async read(r) {
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error);
+    return d;
+  },
+};
+
+/* ---------- Puzzle ----------
+   Cells form a tree shape; a random spanning tree over them is the garland.
+   Ports are bits: N1 E2 S4 W8. Cells with a single port are bulbs. */
+const DIRS = [[1, 0, -1, 4], [2, 1, 0, 8], [4, 0, 1, 1], [8, -1, 0, 2]];
+const LEVELS = [[0, 1, 1, 2], [0, 1, 1, 2, 2], [0, 1, 2, 2, 3]]; // half-width of each row
+const COLORS = ['#FFB84D', '#68DDD7', '#E9A6E7', '#8478ff', '#F38A5E']; // same order as art/bulb0..4
+// Margins around the grid in the tree renders, in tiles. Must match SIDE, TOP, BOTTOM in blender/tree.py
+const FRAME = { side: 1.2, top: 1.5, bottom: 2 };
+const TIPS = [
+  'Первая уже светит.',
+  'Как заголовок на сайте: человек сразу понимает, куда попал.',
+  'Как честные фото работ: им верят больше, чем словам «высокое качество».',
+  'Как цена на виду: меньше пустых вопросов в переписке.',
+  'Как ответ на главное сомнение: его лучше дать до звонка.',
+  'Как заметная кнопка: клиенту не нужно искать, куда нажать.',
+  'Как заявка в Telegram: вы видите её сразу, где бы ни были.',
+  'Как быстрая загрузка: никто не ушёл, не дождавшись.',
+];
+const S = 60;
+const rot = (m, k) => { for (; k > 0; k--) m = ((m << 1) | (m >> 3)) & 15; return m; };
+let cells, won, maxLit, level;
+
+function build(rows) {
+  const mid = rows[rows.length - 1];
+  const map = new Map();
+  rows.forEach((h, y) => { for (let x = mid - h; x <= mid + h; x++) map.set(x + ',' + y, { x, y, mask: 0, turns: 0 }); });
+  const root = map.get(mid + ',0');
+  root.mask = 1; // plugged into the star above
+  const seen = [root];
+  while (seen.length < map.size) {
+    // Growing mostly from recent cells gives long wires, sometimes from random ones gives branches
+    const c = Math.random() < .55 ? seen[seen.length - 1 - Math.floor(Math.random() * Math.min(3, seen.length))] : seen[Math.floor(Math.random() * seen.length)];
+    const [bit, dx, dy, back] = DIRS[Math.floor(Math.random() * 4)];
+    const n = map.get((c.x + dx) + ',' + (c.y + dy));
+    if (!n || n.mask) continue;
+    c.mask |= bit; n.mask |= back; n.parent = c;
+    seen.push(n);
+  }
+  seen.forEach(c => { c.solution = c.mask; c.bulb = [1, 2, 4, 8].includes(c.mask); });
+  // Shuffle everything except the shortest branch, so one bulb is lit from the start
+  const depth = c => c.parent ? 1 + depth(c.parent) : 0;
+  const first = seen.filter(c => c.bulb).sort((a, b) => depth(a) - depth(b))[0];
+  const keep = new Set();
+  for (let c = first; c; c = c.parent) keep.add(c);
+  seen.forEach(c => {
+    if (keep.has(c)) return;
+    const k = [1, 2, 3].filter(k => rot(c.solution, k) !== c.solution);
+    if (k.length) c.mask = rot(c.solution, k[Math.floor(Math.random() * k.length)]);
+  });
+  seen.grid = map; seen.mid = mid; seen.rows = rows;
+  return seen;
+}
+
+function lightUp() {
+  const on = new Set();
+  const root = cells[0];
+  const queue = root.mask & 1 ? [root] : [];
+  while (queue.length) {
+    const c = queue.pop();
+    if (on.has(c)) continue;
+    on.add(c);
+    for (const [bit, dx, dy, back] of DIRS) {
+      const n = c.mask & bit && cells.grid.get((c.x + dx) + ',' + (c.y + dy));
+      if (n && n.mask & back) queue.push(n);
+    }
+  }
+  return on;
+}
+
+function drawBoard() {
+  const cols = cells.mid * 2 + 1, rows = cells.rows.length;
+  const w = cols + FRAME.side * 2, h = rows + FRAME.top + FRAME.bottom;
+  const box = `x="${-FRAME.side * S}" y="${-FRAME.top * S}" width="${w * S}" height="${h * S}"`;
+  const tiles = cells.map((c, i) => {
+    const mx = c.x * S + S / 2, my = c.y * S + S / 2;
+    const d = DIRS.filter(p => c.mask & p[0]).map(p => `M0 0L${p[1] * 29} ${p[2] * 29}`).join('');
+    const k = i % COLORS.length;
+    const bulb = c.bulb ? `<circle class="glow" r="34" fill="url(#glow${k})"/><image class="off" href="art/bulb${k}.webp" x="-21" y="-23" width="42" height="42"/><image class="lamp" href="art/bulb${k}-on.webp" x="-21" y="-23" width="42" height="42"/>` : '';
+    return `<g class="tile" data-i="${i}" tabindex="0" role="button" transform="translate(${mx} ${my})"><rect class="bg" x="-27" y="-27" width="54" height="54" rx="14"/><g class="turn"><path class="halo" d="${d}"/><path class="cable" d="${d}"/><path class="wire" d="${d}"/></g>${bulb}</g>`;
+  }).join('');
+  // On phones the grid takes the full width and the tree tips may go past the screen edge
+  $('board').style.width = `min(calc((100vw - 20px) * ${w / cols}), ${w * 70}px)`;
+  $('board').innerHTML = `<svg viewBox="${-FRAME.side * S} ${-FRAME.top * S} ${w * S} ${h * S}" role="group" aria-label="Ёлка с гирляндой">
+    <defs>${COLORS.map((c, i) => `<radialGradient id="glow${i}"><stop offset="0" stop-color="${c}" stop-opacity=".95"/><stop offset=".45" stop-color="${c}" stop-opacity=".4"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`).join('')}
+    <radialGradient id="aura"><stop offset="0" stop-color="#FFD58A" stop-opacity=".85"/><stop offset=".3" stop-color="#FFB84D" stop-opacity=".3"/><stop offset="1" stop-color="#FFB84D" stop-opacity="0"/></radialGradient></defs>
+    <image href="art/tree${level}.webp" ${box}/><image class="tree-lit" href="art/tree${level}-lit.webp" ${box}/>
+    <circle class="star" cx="${cols * S / 2}" cy="${-.72 * S}" r="80" fill="url(#aura)"/>${tiles}</svg>`;
+  $('board').querySelectorAll('.tile').forEach(el => { cells[el.dataset.i].el = el; });
+  $('total').textContent = cells.filter(c => c.bulb).length;
+}
+
+function refresh() {
+  const on = lightUp();
+  cells.forEach(c => {
+    c.el.classList.toggle('on', on.has(c));
+    c.el.querySelector('.turn').style.transform = `rotate(${c.turns * 90}deg)`;
+    c.el.setAttribute('aria-label', `${c.bulb ? 'Лампочка' : 'Провод'}, ряд ${c.y + 1}, место ${c.x - cells.mid + cells.rows[c.y] + 1}, ${on.has(c) ? 'горит' : 'не горит'}`);
+  });
+  const lit = cells.filter(c => c.bulb && on.has(c)).length;
+  $('lit').textContent = lit;
+  // The tree itself warms up with every bulb and shines fully only when the garland is complete
+  const done = on.size === cells.length;
+  $('board').querySelector('.tree-lit').style.opacity = done ? 1 : (lit - 1) / cells.filter(c => c.bulb).length * .6;
+  if (lit > maxLit) { maxLit = lit; $('tip').textContent = TIPS[(lit - 1) % TIPS.length]; }
+  if (done) win();
+}
+
+function turn(c, k = 1) {
+  if (won) return;
+  if (!turn.started) { turn.started = true; track('ny_start'); }
+  c.mask = rot(c.mask, k);
+  c.turns += k;
+  refresh();
+}
+
+function newTree() {
+  won = false; maxLit = 1;
+  level = Math.min(TRIES - me.left, LEVELS.length - 1);
+  cells = build(LEVELS[level]);
+  drawBoard();
+  $('board').firstChild.classList.remove('won');
+  $('claim').hidden = true;
+  $('hint').hidden = false;
+  $('tip').textContent = TIPS[0];
+  refresh();
+  // The next, bigger tree is fetched while this one is being solved
+  if (level < LEVELS.length - 1) for (const k of ['', '-lit']) new Image().src = `art/tree${level + 1}${k}.webp`;
+}
+
+function win() {
+  won = true;
+  $('board').firstChild.classList.add('won');
+  $('hint').hidden = true;
+  $('tip').textContent = 'Ёлка горит целиком. Под ней лежит ваш подарок.';
+  track('ny_win');
+  if (me.left > 0 && !me.over) setTimeout(openGift, REDUCED ? 0 : 1300);
+}
+
+/* ---------- Gift ---------- */
+const trees = n => n === 1 ? 'осталась 1 ёлка' : `остались ${n} ёлки`;
+function renderState() {
+  $('tries').textContent = me.over ? 'Игра закончилась 13 января.' + (me.code ? ` Ваш код действует до ${human(me.until)}.` : '')
+    : me.left > 0 ? `На сегодня ${trees(me.left)}.`
+    : 'Три ёлки на сегодня собраны. Завтра будут новые, а пока можно собирать без подарка.';
+  $('myGift').hidden = !me.code;
+  $('myGift').textContent = `Мой подарок: ${me.best}%`;
+  $('prizes').innerHTML = PRIZES.map(([p, chance, stock]) => {
+    const left = stock === null ? null : me.stock[p] ?? stock;
+    const note = left === null ? 'без ограничений' : left > 0 ? `осталось ${left} из ${stock}` : 'все разобрали';
+    return `<li><b>${p}%</b><strong>${priceWith(p)}</strong><span>${note}<br>шанс ${chance}&nbsp;из&nbsp;100</span></li>`;
+  }).join('');
+}
+
+// Keeps the original ad source and marks that the visitor came through the game
+function claimUrl() {
+  const from = new URLSearchParams(location.search).get('utm_source') || 'direct';
+  const q = new URLSearchParams({ promo: me.code, utm_source: from, utm_medium: 'ny_game', utm_campaign: 'newyear2027' });
+  return (API ? location.origin + '/' : SITE) + '?' + q + '#audit';
+}
+const wa = text => 'https://wa.me/?text=' + encodeURIComponent(text);
+
+function showGift(result) {
+  const lower = result && result < me.best;
+  $('giftTitle').textContent = lower ? `Выпало ${result}%, а у вас уже ${me.best}%` : `Скидка ${me.best}% и консультация`;
+  $('giftPrice').innerHTML = `Лендинг за ${priceWith(me.best)} <s>${money(BASE_PRICE)}</s>`;
+  $('giftText').textContent = lower ? `Оставляю вам лучший подарок, код прежний и действует до ${human(me.until)}.` : `Код действует до ${human(me.until)}. За консультацию 20 минут платить не нужно.`;
+  $('code').textContent = me.code;
+  $('copyMsg').textContent = 'Скопировать';
+  $('go').href = claimUrl();
+  $('self').href = wa(`Мой код ${me.code}: скидка ${me.best}% на сайт от Altyn Click и консультация. Действует до ${human(me.until)}. ${claimUrl()}`);
+  $('friend').href = wa(`Новогодняя игра на минуту: зажигаешь ёлку и получаешь скидку от 40% на сайт для бизнеса. ${SITE}gift/?utm_source=friend`);
+  $('again').hidden = me.over;
+  $('again').textContent = me.left > 0 ? `Собрать ещё одну, ${trees(me.left)}` : 'Вернуться к ёлке';
+  if (!$('gift').open) $('gift').showModal();
+  $('giftTitle').focus();
+}
+
+let busy = false;
+async function openGift() {
+  if (busy) return;
+  busy = true;
+  $('claim').disabled = true;
+  try {
+    const { won: result, ...next } = await api.draw();
+    me = next;
+    $('claim').hidden = true;
+    renderState();
+    showGift(result);
+    track('ny_gift', { percent: result });
+  } catch (e) {
+    if (['limit', 'network', 'over'].includes(e.message)) {
+      if (e.message === 'over') me.over = true; else me.left = 0;
+      renderState();
+      $('claim').hidden = true;
+      if (!me.over) $('tip').textContent = e.message === 'network' ? 'На сегодня подарки для этой сети закончились. Приходите завтра.' : 'На сегодня ваши три подарка открыты. Приходите завтра.';
+    } else {
+      $('tip').textContent = 'Ёлка зажглась, но подарок не загрузился. Проверьте интернет и нажмите ещё раз.';
+      $('claim').hidden = false;
+    }
+  }
+  busy = false;
+  $('claim').disabled = false;
+}
+
+/* ---------- Events ---------- */
+$('board').addEventListener('click', e => { const t = e.target.closest('.tile'); if (t) turn(cells[t.dataset.i]); });
+$('board').addEventListener('keydown', e => {
+  const t = e.target.closest('.tile');
+  if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); turn(cells[t.dataset.i]); }
+});
+$('hint').addEventListener('click', () => {
+  // cells keep the order in which the garland grew, so hints extend the lit part
+  const c = cells.find(c => c.mask !== c.solution);
+  if (c) turn(c, [1, 2, 3].find(k => rot(c.mask, k) === c.solution));
+});
+$('claim').addEventListener('click', openGift);
+$('myGift').addEventListener('click', () => showGift());
+$('giftClose').addEventListener('click', () => $('gift').close());
+// Any way of closing the gift leaves a fresh tree ready to play
+$('gift').addEventListener('close', () => { if (won) newTree(); });
+$('again').addEventListener('click', () => { $('gift').close(); $('board').scrollIntoView({ block: 'center', behavior: REDUCED ? 'auto' : 'smooth' }); });
+$('go').addEventListener('click', () => track('ny_claim', { percent: me.best }));
+$('self').addEventListener('click', () => track('ny_save'));
+$('friend').addEventListener('click', () => track('ny_share'));
+$('copy').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(me.code); $('copyMsg').textContent = 'Скопировано'; }
+  catch { $('copyMsg').textContent = 'Выделите код вручную'; }
+});
+
+/* ---------- Snow ---------- */
+if (!REDUCED) {
+  const cv = $('snow'), ctx = cv.getContext('2d');
+  const flakes = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2.2, v: .02 + Math.random() * .04 }));
+  let visible = true, last = 0;
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(cv);
+  const size = () => { cv.width = cv.clientWidth; cv.height = cv.clientHeight; };
+  new ResizeObserver(size).observe(cv); // the scene also grows when a bigger tree appears
+  const step = t => {
+    const dt = Math.min(.05, (t - last) / 1000); last = t;
+    if (visible) {
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      ctx.fillStyle = 'rgba(255,255,255,.75)';
+      for (const f of flakes) {
+        f.y += f.v * dt; if (f.y > 1) { f.y = 0; f.x = Math.random(); }
+        ctx.beginPath();
+        ctx.arc(f.x * cv.width + Math.sin(t / 1800 + f.r * 9) * 12, f.y * cv.height, f.r, 0, 7);
+        ctx.fill();
+      }
+    }
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+/* ---------- Start: playable at once, server state arrives a moment later ---------- */
+$('demo').hidden = API;
+renderState();
+newTree();
+if (API) api.load().then(d => { me = d; renderState(); if (!turn.started) newTree(); }).catch(() => {});
+}

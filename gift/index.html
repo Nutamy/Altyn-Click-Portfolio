@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Зажгите ёлку — новогодняя игра Altyn Click</title>
+<meta name="claude:search" content="Новогодняя мини-игра студии Altyn Click: игрок поворачивает кусочки гирлянды на ёлке, зажигает лампочки и получает промокод на скидку от 40 до 90% на лендинг. Ночная сцена с горами, снегом и ёлкой, головоломка с проводами, розыгрыш скидки.">
+<meta name="description" content="Соберите гирлянду за минуту и получите скидку от 40 до 90% на лендинг и консультацию. Три ёлки в день, до 13 января.">
+<meta name="theme-color" content="#263746">
+<link rel="canonical" href="https://altyn-click.com/gift/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:url" content="https://altyn-click.com/gift/">
+<meta property="og:title" content="Зажгите ёлку и заберите подарок">
+<meta property="og:description" content="Игра на минуту. Внутри скидка от 40 до 90% на сайт для вашего дела.">
+<meta property="og:image" content="https://altyn-click.com/gift/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="gift.css">
+</head>
+<body>
+<header class="wrap top">
+  <a class="brand" data-home href="https://altyn-click.com/">altyn<span>·click</span></a>
+  <button id="myGift" class="chip" type="button" hidden></button>
+</header>
+
+<main>
+<section class="scene">
+  <picture>
+    <source media="(max-width:699px)" srcset="art/scene-tall.webp">
+    <img class="night" src="art/scene-wide.webp" alt="" fetchpriority="high">
+  </picture>
+  <canvas id="snow" aria-hidden="true"></canvas>
+
+  <div class="wrap play">
+    <div class="copy">
+      <h1>Зажгите ёлку и&nbsp;заберите подарок</h1>
+      <p class="lead">Касайтесь плиток и поворачивайте провода, пока свет от звезды не дойдёт до каждой лампочки. Внутри скидка от&nbsp;40 до&nbsp;90% на сайт для вашего дела.</p>
+    </div>
+    <div class="game">
+      <div id="board"></div>
+    </div>
+    <div class="status">
+      <p class="count">Горит лампочек: <b id="lit">0</b> из <b id="total">0</b></p>
+      <p id="tip" aria-live="polite">Первая уже светит.</p>
+      <div class="row">
+        <button id="hint" class="btn ghost" type="button">Подсказать ход</button>
+        <button id="claim" class="btn" type="button" hidden>Открыть подарок</button>
+      </div>
+      <p id="tries" class="small"></p>
+      <p id="demo" class="small" hidden>Демоверсия: подарки случайные, код на сайте не сработает.</p>
+    </div>
+  </div>
+</section>
+
+<section class="light">
+  <div class="wrap">
+    <h2>Что лежит под ёлкой</h2>
+    <p class="sub">Лендинг под ключ стоит 120&nbsp;000&nbsp;₸. Вот цена с каждым подарком. К&nbsp;любому приложу консультацию на 20&nbsp;минут, звонком или в&nbsp;переписке.</p>
+    <ul id="prizes" class="prizes"></ul>
+  </div>
+</section>
+
+<section class="light">
+  <div class="wrap how">
+    <div>
+      <h2>Как забрать</h2>
+      <ol>
+        <li><b>Зажгите ёлку.</b> В&nbsp;день можно собрать три, у&nbsp;вас остаётся лучший подарок.</li>
+        <li><b>Нажмите «Закрепить скидку».</b> Код сам встанет в&nbsp;форму на моём сайте, останется имя и&nbsp;телефон. На это есть 30&nbsp;дней.</li>
+        <li><b>Получите консультацию.</b> Посмотрю ваш Instagram, 2ГИС или сайт и&nbsp;скажу, что поправить первым. Заказывать после неё не&nbsp;обязательно.</li>
+      </ol>
+    </div>
+    <figure>
+      <img src="shots/natalya.webp" alt="Наталья, основательница Altyn Click" loading="lazy">
+      <figcaption>Меня зовут Наталья. Я&nbsp;делаю сайты для малого бизнеса: пишу тексты, рисую и&nbsp;верстаю сама, поэтому беру не&nbsp;больше трёх проектов в&nbsp;месяц.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="light">
+  <div class="wrap">
+    <h2>Сайты, которые я собрала</h2>
+    <div class="works">
+      <a href="https://cafe-cat-3d.altyn-click.workers.dev/" target="_blank" rel="noopener"><img src="shots/cafecat.webp" alt="Первый экран сайта Café Cat" loading="lazy"><b>Café Cat</b><span>Концепт кофейни</span></a>
+      <a href="https://elara-dental.pages.dev/" target="_blank" rel="noopener"><img src="shots/elara.webp" alt="Первый экран сайта ELARA Dental" loading="lazy"><b>ELARA Dental</b><span>Стоматология</span></a>
+      <a href="https://alba-7wj.pages.dev/" target="_blank" rel="noopener"><img src="shots/alba.webp" alt="Первый экран сайта Alba" loading="lazy"><b>Alba</b><span>Салон красоты</span></a>
+    </div>
+
+    <details>
+      <summary>Правила игры</summary>
+      <ul>
+        <li>Участие бесплатное, покупать ничего не&nbsp;нужно. Играть можно до 13&nbsp;января 2027 года включительно, три раза в&nbsp;день.</li>
+        <li>Подарок выбирает генератор случайных чисел после того, как ёлка зажглась. Скорость сборки и&nbsp;подсказки на него не&nbsp;влияют.</li>
+        <li>Шансы за одну ёлку: 40% — 55 из 100, 50% — 30 из 100, 60% — 10 из 100, 70% — 4 из 100, 90% — 1 из 100. Когда подарки с&nbsp;ограниченным числом заканчиваются, вместо них выпадает скидка 50%.</li>
+        <li>Из всех попыток сохраняется самая большая скидка. Скидки не&nbsp;складываются между собой и&nbsp;с&nbsp;другими промокодами.</li>
+        <li>Код действует 30&nbsp;дней со дня выигрыша. Точная дата написана рядом с&nbsp;кодом, этот день тоже входит. Если позже выпала скидка больше, 30&nbsp;дней считаются заново. Код рассчитан на один заказ, до этой даты достаточно оставить заявку. Работу начинаю по очереди заявок после предоплаты 50%.</li>
+        <li>Чтобы считать попытки, сайт сохраняет в&nbsp;браузере случайный номер игрока, а&nbsp;на сервере зашифрованный отпечаток IP-адреса. Имя и&nbsp;телефон игра не&nbsp;спрашивает.</li>
+        <li>Проводит ИП Altyn Click, Алматы. Вопросы: <a href="https://t.me/altynclick" target="_blank" rel="noopener">Telegram @altynclick</a>.</li>
+      </ul>
+    </details>
+  </div>
+</section>
+</main>
+
+<footer class="wrap">
+  <a class="brand" data-home href="https://altyn-click.com/">altyn<span>·click</span></a>
+  <p><a href="https://t.me/altynclick" target="_blank" rel="noopener">Telegram</a> <a href="https://wa.me/message/SEVFCLAYNOANG1" target="_blank" rel="noopener">WhatsApp</a> <a href="https://altyn-click.com/privacy.html" target="_blank" rel="noopener">Конфиденциальность</a></p>
+</footer>
+
+<dialog id="gift" aria-labelledby="giftTitle">
+  <button id="giftClose" class="x" type="button" aria-label="Закрыть"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <div class="box" aria-hidden="true"><img src="art/box.webp" alt=""><img class="lid" src="art/lid.webp" alt=""></div>
+  <h2 id="giftTitle" tabindex="-1"></h2>
+  <p id="giftPrice" class="price"></p>
+  <p id="giftText"></p>
+  <button id="copy" class="code" type="button"><b id="code"></b><span id="copyMsg" aria-live="polite">Скопировать</span></button>
+  <a id="go" class="btn" target="_blank" rel="noopener">Закрепить скидку</a>
+  <button id="again" class="btn ghost" type="button"></button>
+  <p class="links"><a id="self" target="_blank" rel="noopener">Отправить код себе в WhatsApp</a><a id="friend" target="_blank" rel="noopener">Позвать знакомого предпринимателя</a></p>
+</dialog>
+<script src="gift.js"></script>
+</body>
+</html>

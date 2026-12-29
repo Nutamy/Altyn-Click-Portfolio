@@ -5,6 +5,8 @@
 // percent — скидка в процентах от суммы с опциями; amount — фиксированная скидка в тенге;
 // until — последний день действия (включительно, по времени Алматы), необязательно.
 
+import { findGameCode, isGameCode, almatyDay } from '../_lib/ny-game.js';
+
 // Must match BASE_PRICE and the option cards (data-opt / data-price) in index.html
 export const PRICES = {
   base: 120000,
@@ -29,8 +31,6 @@ export function badOrigin(request) {
 const normalize = raw => String(raw ?? '').trim().toUpperCase().slice(0, 32);
 // Spaces, hyphens and underscores are ignored when matching: "свои люди" finds "СВОИ_ЛЮДИ"
 const compact = code => code.replace(/[\s_-]+/g, '').replace(/Ё/g, 'Е');
-// Today's date in Almaty (UTC+5) as YYYY-MM-DD, to compare with "until"
-const today = () => new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 10);
 
 // Two accepted formats for PROMO_CODES:
 //   simple — ОСЕНЬ2026:20, СВОИ_ЛЮДИ:30   (number ≤ 100 = percent, bigger = tenge)
@@ -51,17 +51,26 @@ function parseCodes(raw) {
   return all;
 }
 
+// Codes won in the New Year game are personal and live in D1, not in PROMO_CODES
+async function findGamePromo(env, code) {
+  const won = env.GAME_DB && await findGameCode(env.GAME_DB, code);
+  if (!won) return { code, valid: false, reason: 'not_found' };
+  if (almatyDay() > won.expires) return { code: won.code, valid: false, reason: 'expired' };
+  return { code: won.code, valid: true, label: 'Новогодняя игра', percent: won.best, until: won.expires, game: true, claimed: won.claimed_at };
+}
+
 // Returns null for an empty code, { code, valid: false, reason } or { code, valid: true, label, percent|amount }
-export function findPromo(env, raw) {
+export async function findPromo(env, raw) {
   const code = normalize(raw);
   if (!code) return null;
+  if (isGameCode(code)) return findGamePromo(env, code);
   const all = parseCodes(env.PROMO_CODES);
   const key = Object.keys(all).find(k => compact(normalize(k)) === compact(code));
   const p = key && all[key];
   if (!p) return { code, valid: false, reason: 'not_found' };
   // Report the code as written in the config, not as typed
   const canonical = normalize(key);
-  if (p.until && today() > p.until) return { code: canonical, valid: false, reason: 'expired' };
+  if (p.until && almatyDay() > p.until) return { code: canonical, valid: false, reason: 'expired' };
   const percent = Number(p.percent) || 0;
   const amount = Number(p.amount) || 0;
   if (!(percent > 0 && percent <= 100) && !(amount > 0)) return { code, valid: false, reason: 'not_found' };
@@ -82,8 +91,8 @@ export async function onRequestPost({ request, env }) {
   let data;
   try { data = await request.json(); } catch { return json({ ok: false, error: 'bad_json' }, 400); }
 
-  const p = findPromo(env, data.code);
+  const p = await findPromo(env, data.code);
   if (!p || !p.valid) return json({ ok: false, error: p ? p.reason : 'not_found' });
-  const { valid, ...pub } = p;
+  const { valid, game, claimed, ...pub } = p;
   return json({ ok: true, ...pub });
 }
