@@ -1,0 +1,12 @@
+# The repository root is published as is. This only hides harmless working files: encoded paths
+# get around redirects, so anything private must stay out of the repository
+/.claude/* / 302
+/.codex/* / 302
+/.impeccable/* / 302
+/.gitignore / 302
+/.gitattributes / 302
+/Claude%20outputs/* / 302
+/OLX%204x3/* / 302
+/studio/* / 302
+/package.json / 302
+/package-lock.json / 302

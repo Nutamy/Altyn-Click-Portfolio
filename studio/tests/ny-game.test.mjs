@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { DatabaseSync } from 'node:sqlite';
 import { gameState, drawGift, PRIZES, GAME_END } from '../../functions/_lib/ny-game.js';
+import { networkOf } from '../../functions/_lib/guard.js';
 import { onRequestPost as promoPost } from '../../functions/api/promo.js';
 import { onRequestPost as leadPost } from '../../functions/api/lead.js';
 import { onRequestGet as gameGet, onRequestPost as gamePost } from '../../functions/api/game.js';
@@ -36,7 +37,8 @@ test('page, rules text and server publish the same odds', async () => {
 
 test('real draws follow the odds', async () => {
   const db = d1(), n = 4000, seen = {};
-  db.raw.exec('CREATE TABLE stock (percent INTEGER PRIMARY KEY, remaining INTEGER NOT NULL)');
+  await gameState(db, null);
+  db.raw.exec('PRAGMA ignore_check_constraints = 1; DELETE FROM stock');
   for (const [p, , stock] of PRIZES) if (stock !== null) db.raw.exec(`INSERT INTO stock VALUES (${p}, ${n})`);
   for (let i = 0; i < n; i++) { const { won } = await drawGift(db, 'p' + i, 'ip' + i, { now: NOW }); seen[won] = (seen[won] || 0) + 1; }
   // Five standard deviations: a wrong table fails, bad luck practically never does
@@ -97,7 +99,7 @@ test('one network cannot farm endlessly and a refused try is refunded', async ()
 test('IP is never stored in clear text', async () => {
   const db = d1();
   await drawGift(db, 'a', '203.0.113.7', always(40));
-  assert.ok(!JSON.stringify(db.raw.prepare('SELECT * FROM ip_days').all()).includes('203.0.113'));
+  assert.ok(!JSON.stringify(db.raw.prepare('SELECT * FROM hits').all()).includes('203.0.113'));
 });
 
 test('promo API: live, sloppy typing, expired, unknown, regular codes', async () => {
@@ -117,7 +119,7 @@ test('promo API: live, sloppy typing, expired, unknown, regular codes', async ()
   assert.equal((await noDb.json()).error, 'not_found');
 });
 
-test('lead carries the discount, second use of a code is flagged', async t => {
+test('lead carries the discount, second use gets no discount', async t => {
   const db = d1(), sent = [];
   t.mock.method(globalThis, 'fetch', async (url, o) => { sent.push(JSON.parse(o.body).text); return new Response('{}'); });
   const env = { GAME_DB: db, TELEGRAM_BOT_TOKEN: 'x', CHAT_ID: '1' };
@@ -127,6 +129,7 @@ test('lead carries the discount, second use of a code is flagged', async t => {
   assert.match(sent[0].replace(/\s/g, ' '), /−50%, Новогодняя игра.*60 000 ₸<\/b>/);
   assert.doesNotMatch(sent[0], /уже был/);
   assert.match(sent[1], /уже был в заявке/);
+  assert.match(sent[1].replace(/\s/g, ' '), /Расчёт:<\/b> 120 000 ₸(\n| <b>|$)/);
 });
 
 test('a game code covers any service, a regular code stays on the landing', async t => {
@@ -137,7 +140,7 @@ test('a game code covers any service, a regular code stays on the landing', asyn
   const api = async c => (await promoPost({ request: post('/api/promo', { code: c }), env })).json();
   assert.equal((await api(code)).anyService, true);
   assert.equal((await api('ОСЕНЬ2026')).anyService, undefined);
-  const lead = async extra => { await leadPost({ request: post('/api/lead', { name: 'Тест', contact: '+77000000000', consent: 'yes', ...extra }), env }); return sent.at(-1).replace(/\s/g, ' '); };
+  const lead = async extra => { await leadPost({ request: post('/api/lead', { name: 'Тест', contact: '+77000000000', consent: 'yes', ...extra }), env }); db.raw.exec('UPDATE players SET claimed_at = NULL'); return sent.at(-1).replace(/\s/g, ' '); };
   const unity = await lead({ promo: code, service: 'games', format: 'unity' });
   assert.match(unity, /от 600 000 ₸ − 360 000 ₸ = <b>240 000 ₸/); assert.doesNotMatch(unity, /не применена/);
   assert.match(await lead({ promo: code, service: 'vr' }), /цену назвать после разговора и вычесть 60%/);
@@ -166,4 +169,93 @@ test('HTTP: cookie is issued, required for a draw, foreign origin refused, missi
   assert.ok(won.ok && won.code.startsWith('NY27-'));
   assert.equal((await gamePost({ request: post('/api/game', {}, { cookie, origin: 'https://evil.example' }), env })).status, 403);
   assert.equal((await gameGet({ request: new Request('https://altyn-click.com/api/game'), env: {} })).status, 503);
+});
+
+test('a spent code: promo refuses, game closes, two leads at once get one discount', async t => {
+  const db = d1(), sent = [];
+  let ok = false;
+  t.mock.method(globalThis, 'fetch', async (url, o) => { sent.push(JSON.parse(o.body).text); return new Response('{}', { status: ok ? 200 : 500 }); });
+  const env = { GAME_DB: db, TELEGRAM_BOT_TOKEN: 'x', CHAT_ID: '1' };
+  const { code } = await drawGift(db, 'a', 'ip', { roll: () => 60 });
+  const lead = () => leadPost({ request: post('/api/lead', { name: 'Тест', contact: '+77000000000', consent: 'yes', promo: code }), env });
+  assert.equal((await lead()).status, 502);
+  assert.equal((await gameState(db, 'a')).claimed, false, 'an undelivered lead must not burn the code');
+  ok = true; sent.length = 0;
+  await Promise.all([lead(), lead()]);
+  assert.equal(sent.filter(s => /−60%, Новогодняя игра/.test(s)).length, 1);
+  assert.equal(sent.filter(s => /уже был в заявке/.test(s)).length, 1);
+  const check = await (await promoPost({ request: post('/api/promo', { code }), env })).json();
+  assert.deepEqual([check.ok, check.error], [false, 'used']);
+  assert.deepEqual(await drawGift(db, 'a', 'ip', { roll: () => 90 }), { error: 'claimed' });
+  assert.equal((await gameState(db, 'a')).stock[90], 3);
+});
+
+test('guessing codes and flooding leads hits the hourly limit, honest checks do not', async t => {
+  const db = d1(), env = { GAME_DB: db, TELEGRAM_BOT_TOKEN: 'x', CHAT_ID: '1', PROMO_CODES: 'A1:20' };
+  t.mock.method(globalThis, 'fetch', async () => new Response('{}'));
+  const check = async (code, ip = '1.1.1.1') => (await promoPost({ request: post('/api/promo', { code }, { 'CF-Connecting-IP': ip }), env })).status;
+  for (let i = 0; i < 40; i++) assert.equal(await check('A1'), 200);
+  for (let i = 0; i < 20; i++) assert.equal(await check('NY27-AAAAA2'), 200);
+  assert.equal(await check('A1'), 429);
+  assert.equal(await check('A1', '2.2.2.2'), 200);
+  const lead = async () => (await leadPost({ request: post('/api/lead', { name: 'Т', contact: '+77000000000', consent: 'yes' }), env })).status;
+  for (let i = 0; i < 10; i++) assert.equal(await lead(), 200);
+  assert.equal(await lead(), 429);
+});
+
+test('a broken database never loses a lead and never leaks an error', async t => {
+  const sent = [];
+  t.mock.method(console, 'error', () => {});
+  t.mock.method(globalThis, 'fetch', async (url, o) => { sent.push(JSON.parse(o.body).text); return new Response('{}'); });
+  const broken = { prepare() { throw new Error('SECRET SQL'); } };
+  const env = { GAME_DB: broken, TELEGRAM_BOT_TOKEN: 'x', CHAT_ID: '1' };
+  assert.equal((await leadPost({ request: post('/api/lead', { name: 'Т', contact: '+77000000000', consent: 'yes', promo: 'NY27-ABCDEF' }), env })).status, 200);
+  assert.match(sent[0], /проверить вручную/);
+  const game = await gameGet({ request: new Request('https://altyn-click.com/api/game'), env });
+  assert.deepEqual([game.status, (await game.text()).includes('SECRET')], [503, false]);
+});
+
+test('a draw needs a Turnstile token when the secret is set', async t => {
+  const env = { GAME_DB: d1(), TURNSTILE_SECRET: 's' }, asked = [];
+  t.mock.method(globalThis, 'fetch', async (url, o) => { asked.push(o.body.get('response')); return Response.json({ success: o.body.get('response') === 'good' }); });
+  const cookie = 'ny_player=' + crypto.randomUUID();
+  const draw = async body => (await gamePost({ request: post('/api/game', body, { cookie }), env })).status;
+  assert.deepEqual([await draw({}), await draw({ token: 'bad' }), await draw({ token: { a: 1 } }), await draw({ token: 'good' })], [403, 403, 403, 200]);
+  assert.deepEqual(asked, ['bad', 'good']);
+});
+
+test('hostile input: injection, forged lines, odd bodies, missing origin', async t => {
+  const db = d1(), sent = [];
+  t.mock.method(globalThis, 'fetch', async (url, o) => { sent.push(JSON.parse(o.body).text); return new Response('{}'); });
+  const env = { GAME_DB: db, TELEGRAM_BOT_TOKEN: 'x', CHAT_ID: '1' };
+  await drawGift(db, 'a', 'ip', { roll: () => 90 });
+  for (const code of ["NY27-' OR 1=1 --", "NY27'; DROP TABLE players; --", 'NY27-%%%%%%', 'NY27-______', { a: 1 }, ['NY27'], null]) {
+    assert.equal((await (await promoPost({ request: post('/api/promo', { code }), env })).json()).ok, false);
+  }
+  assert.equal(db.raw.prepare('SELECT count(*) n FROM players').get().n, 1);
+  await leadPost({ request: post('/api/lead', { name: 'Аня\n<b>Промокод:</b> NY27-ABCDEF (−90%)', contact: '+77000000000', consent: 'yes', idea: '</blockquote><a href="x">' }), env });
+  assert.match(sent[0], /Аня &lt;b&gt;Промокод/);
+  assert.match(sent[0], /<blockquote>&lt;\/blockquote&gt;&lt;a href="x"&gt;<\/blockquote>/);
+  for (const [body, status] of [[null, 400], [[], 400], ['x', 400], [{ code: 'x'.repeat(20000) }, 400]]) {
+    assert.equal((await promoPost({ request: post('/api/promo', body), env })).status, status);
+    assert.equal((await leadPost({ request: post('/api/lead', body), env })).status, status);
+  }
+  for (const origin of ['null', 'https://altyn-click.com.evil.example', 'garbage', '']) {
+    assert.equal((await promoPost({ request: post('/api/promo', { code: 'x' }, { origin }), env })).status, 403, origin);
+  }
+});
+
+test('IPv6 addresses of one line count as one network', () => {
+  assert.equal(networkOf('2a00:1450:4001:0830::200e'), networkOf('2a00:1450:4001:830:1:2:3:4'));
+  assert.notEqual(networkOf('2a00:1450:4001:830::1'), networkOf('2a00:1450:4001:831::1'));
+  assert.equal(networkOf('2a00::1'), networkOf('2a00:0:0:0:9::1'));
+  assert.equal(networkOf('203.0.113.7'), '203.0.113.7');
+});
+
+test('the database itself refuses values outside the rules', async () => {
+  const db = d1();
+  await drawGift(db, 'a', 'ip', always(40));
+  for (const sql of ['UPDATE players SET best = 100', 'UPDATE players SET used = 4', 'UPDATE stock SET remaining = -1', 'UPDATE stock SET remaining = 99', 'INSERT INTO stock VALUES (95, 1)']) {
+    assert.throws(() => db.raw.exec(sql), /CHECK/, sql);
+  }
 });

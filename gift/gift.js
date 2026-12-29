@@ -8,6 +8,8 @@ const LIVE = /(^|\.)altyn-click\.(com|pages\.dev)$/.test(location.hostname);
 // Local `wrangler pages dev` has the real API too, only without analytics
 const API = LIVE || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const CODE_DAYS = 30; // must match functions/_lib/ny-game.js
+// Cloudflare's public test key always passes, so local runs exercise the same path
+const TURNSTILE_SITEKEY = LIVE ? '0x4AAAAAAFCLVDL4nJ79j7pJ' : '1x00000000000000000000AA';
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const TRIES = 3;
 // Percent, chance out of 100, stock. Must match functions/_lib/ny-game.js
@@ -34,7 +36,34 @@ const almatyDay = days => new Date(Date.now() + 5 * 3600e3 + days * 86400e3).toI
 const MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
 const human = iso => Number(iso.slice(8)) + ' ' + MONTHS[iso.slice(5, 7) - 1];
 
-let me = { left: TRIES, best: 0, code: null, until: null, stock: Object.fromEntries(PRIZES.filter(p => p[2] !== null).map(p => [p[0], p[2]])), over: false };
+let me = { left: TRIES, best: 0, code: null, until: null, stock: Object.fromEntries(PRIZES.filter(p => p[2] !== null).map(p => [p[0], p[2]])), over: false, claimed: false };
+/* Turnstile proves that a browser with a person asks for the gift. It stays invisible unless Cloudflare has doubts */
+const visitor = {
+  ready: null,
+  load() {
+    return this.ready ||= new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onGiftTurnstile&render=explicit';
+      const fail = () => { this.ready = null; s.remove(); reject(new Error('captcha')); };
+      const timer = setTimeout(fail, 15000);
+      window.onGiftTurnstile = () => { clearTimeout(timer); resolve(); };
+      s.onerror = () => { clearTimeout(timer); fail(); };
+      document.head.append(s);
+    });
+  },
+  // A token works once, so every draw renders a fresh widget
+  async token() {
+    await this.load();
+    const box = document.createElement('div');
+    $('check').replaceChildren(box);
+    return new Promise((resolve, reject) => {
+      const fail = () => reject(new Error('captcha'));
+      setTimeout(fail, 90000);
+      turnstile.render(box, { sitekey: TURNSTILE_SITEKEY, language: 'ru', appearance: 'interaction-only', callback: resolve, 'error-callback': fail, 'timeout-callback': fail });
+    });
+  },
+};
 const api = {
   async load() {
     if (!API) return me;
@@ -42,7 +71,7 @@ const api = {
   },
   async draw() {
     if (API) {
-      const post = async () => this.read(await fetch('/api/game', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }));
+      const post = async () => this.read(await fetch('/api/game', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: await visitor.token() }) }));
       // A refused first draw sets the player cookie, so one retry is enough
       return post().catch(e => { if (e.message === 'cookie') return post(); throw e; });
     }
@@ -170,7 +199,7 @@ function refresh() {
 
 function turn(c, k = 1) {
   if (won) return;
-  if (!turn.started) { turn.started = true; track('ny_start'); }
+  if (!turn.started) { turn.started = true; track('ny_start'); if (API) visitor.load().catch(() => {}); }
   c.mask = rot(c.mask, k);
   c.turns += k;
   refresh();
@@ -196,13 +225,14 @@ function win() {
   $('hint').hidden = true;
   $('tip').textContent = 'Ёлка горит целиком. Под ней лежит ваш подарок.';
   track('ny_win');
-  if (me.left > 0 && !me.over) setTimeout(openGift, REDUCED ? 0 : 1300);
+  if (me.left > 0 && !me.over && !me.claimed) setTimeout(openGift, REDUCED ? 0 : 1300);
 }
 
 /* ---------- Gift ---------- */
 const trees = n => n === 1 ? 'осталась 1 ёлка' : `остались ${n} ёлки`;
 function renderState() {
-  $('tries').textContent = me.over ? 'Игра закончилась 13 января.' + (me.code ? ` Ваш код действует до ${human(me.until)}.` : '')
+  $('tries').textContent = me.claimed ? `Код ${me.code} уже в заявке, скидка ${me.best}% за вами. Ёлки можно собирать дальше просто так.`
+    : me.over ? 'Игра закончилась 13 января.' + (me.code ? ` Ваш код действует до ${human(me.until)}.` : '')
     : me.left > 0 ? `На сегодня ${trees(me.left)}.`
     : 'Три ёлки на сегодня собраны. Завтра будут новые, а пока можно собирать без подарка.';
   $('myGift').hidden = !me.code;
@@ -236,13 +266,14 @@ function showGift(result) {
   const lower = result && result < me.best;
   $('giftTitle').textContent = lower ? `Выпало ${result}%, а у вас уже ${me.best}%` : `Скидка ${me.best}% и консультация`;
   $('giftPrice').innerHTML = `На любую услугу. Лендинг, например, за ${priceWith(me.best)} <s>${money(BASE_PRICE)}</s>`;
-  $('giftText').textContent = lower ? `Оставляю вам лучший подарок, код прежний и действует до ${human(me.until)}.` : `Код действует до ${human(me.until)}. За консультацию 20 минут платить не нужно.`;
+  $('giftText').textContent = me.claimed ? 'Код уже в вашей заявке, скидка закреплена.' : lower ? `Оставляю вам лучший подарок, код прежний и действует до ${human(me.until)}.` : `Код действует до ${human(me.until)}. За консультацию 20 минут платить не нужно.`;
   $('code').textContent = me.code;
   $('copyMsg').textContent = 'Скопировать';
   $('go').href = claimUrl();
   $('self').href = wa(`Мой код ${me.code}: скидка ${me.best}% на любую услугу Altyn Click и консультация. Действует до ${human(me.until)}. ${claimUrl()}`);
   $('friend').href = wa(`Новогодняя игра на минуту: зажигаешь ёлку и получаешь скидку от 40% на сайт, игру или другую услугу Altyn Click. ${SITE}gift/?utm_source=friend`);
-  $('again').hidden = me.over;
+  $('go').hidden = me.claimed;
+  $('again').hidden = me.over || me.claimed;
   $('again').textContent = me.left > 0 ? `Собрать ещё одну, ${trees(me.left)}` : 'Вернуться к ёлке';
   if (!$('gift').open) $('gift').showModal();
   $('giftTitle').focus();
@@ -261,13 +292,14 @@ async function openGift() {
     showGift(result);
     track('ny_gift', { percent: result });
   } catch (e) {
-    if (['limit', 'network', 'over'].includes(e.message)) {
-      if (e.message === 'over') me.over = true; else me.left = 0;
+    if (['limit', 'network', 'over', 'claimed'].includes(e.message)) {
+      if (e.message === 'over') me.over = true; else if (e.message === 'claimed') me.claimed = true; else me.left = 0;
       renderState();
       $('claim').hidden = true;
-      if (!me.over) $('tip').textContent = e.message === 'network' ? 'На сегодня подарки для этой сети закончились. Приходите завтра.' : 'На сегодня ваши три подарка открыты. Приходите завтра.';
+      if (!me.over && !me.claimed) $('tip').textContent = e.message === 'network' ? 'На сегодня подарки для этой сети закончились. Приходите завтра.' : 'На сегодня ваши три подарка открыты. Приходите завтра.';
     } else {
-      $('tip').textContent = 'Ёлка зажглась, но подарок не загрузился. Проверьте интернет и нажмите ещё раз.';
+      $('tip').textContent = e.message === 'captcha' ? 'Не получилось проверить, что вы не бот. Нажмите «Открыть подарок» ещё раз.'
+        : 'Ёлка зажглась, но подарок не загрузился. Проверьте интернет и нажмите ещё раз.';
       $('claim').hidden = false;
     }
   }

@@ -4,7 +4,7 @@ import * as lead from '../../functions/api/lead.js';
 import * as promo from '../../functions/api/promo.js';
 let sent; globalThis.fetch = async (u, o) => { assert.match(String(u), /^https:\/\/api\.telegram\.org\//); sent = JSON.parse(o.body).text; return new Response('{}'); };
 const env = { TELEGRAM_BOT_TOKEN: 'x', CHAT_ID: '1', PROMO_CODES: 'TEST20:20' }, ok = { name: 'Тест', contact: '+7 700 000 00 00', consent: 'yes' };
-const post = async (body, h = {}, fn = lead) => { sent = null; const r = await fn.onRequestPost({ env, request: new Request('https://site.test/api/x', { method: 'POST', headers: { 'content-type': 'application/json', ...h }, body: JSON.stringify(body) }) }); return { status: r.status, ...(await r.json()) }; };
+const post = async (body, h = {}, fn = lead) => { sent = null; const r = await fn.onRequestPost({ env, request: new Request('https://site.test/api/x', { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://site.test', ...h }, body: JSON.stringify(body) }) }); return { status: r.status, ...(await r.json()) }; };
 test('direction and idea reach the message, escaped', async () => { const r = await post({ ...ok, service: 'vr', idea: '<b>урок</b> & тест' }); assert.equal(r.ok, true); assert.match(sent, /Направление:<\/b> VR/); assert.match(sent, /&lt;b&gt;урок&lt;\/b&gt; &amp; тест/); assert.doesNotMatch(sent, /Расчёт/); });
 test('unknown direction is dropped, including prototype keys', async () => { for (const service of ['hack', 'toString', '__proto__', { a: 1 }]) { await post({ ...ok, service }); assert.doesNotMatch(sent, /Направление/); } });
 test('idea is cut at 800 characters', async () => { await post({ ...ok, idea: 'я'.repeat(5000) }); assert.equal(sent.match(/я{100,}/)[0].length, 800); });
