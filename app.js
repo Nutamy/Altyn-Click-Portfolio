@@ -286,7 +286,7 @@ promoInput.addEventListener('input', () => { if (promo) { promo = null; setPromo
 
 // Ad and stories links carry ?promo=CODE and utm_* — prefill them so the lead shows where it came from
 const qs = new URLSearchParams(location.search);
-['utm_source', 'utm_medium', 'utm_campaign'].forEach(k => {
+['utm_source', 'utm_medium', 'utm_campaign', 'utm_content'].forEach(k => {
   if (qs.get(k)) form.elements[k].value = qs.get(k).slice(0, 100);
 });
 if (qs.get('promo')) {

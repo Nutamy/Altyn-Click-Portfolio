@@ -5,7 +5,7 @@
 import { PRICES, SERVICES, json, badOrigin, findPromo, discountFor } from './promo.js';
 import { markClaimed } from '../_lib/ny-game.js';
 
-const LIMITS = { lang: 5, name: 80, contact: 120, link: 300, promo: 32, service: 20, utm_source: 100, utm_medium: 100, utm_campaign: 100 };
+const LIMITS = { lang: 5, name: 80, contact: 120, link: 300, promo: 32, service: 20, utm_source: 100, utm_medium: 100, utm_campaign: 100, utm_content: 100 };
 
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 // Site language the visitor wrote from: tells the owner which language to reply in
@@ -86,8 +86,11 @@ export async function onRequestPost({ request, env }) {
   }
   if (quoted) lines.push(`<b>Расчёт:</b> цену назвать после разговора и вычесть ${promo.percent}%`);
   else lines.push(`<b>Расчёт:</b> ${fmt(subtotal)} ₸${discount ? ` − ${fmt(discount)} ₸ = <b>${fmt(subtotal - discount)} ₸</b>` : ''}`);
-  const utm = [f.utm_source, f.utm_medium, f.utm_campaign].filter(Boolean).map(esc).join(' / ');
-  if (utm) lines.push(`<b>Источник (utm):</b> ${utm}`);
+  const utm = [f.utm_source, f.utm_medium, f.utm_campaign, f.utm_content].filter(Boolean).map(esc).join(' / ');
+  // For the game only the ad itself matters: medium and campaign are set by the game link
+  const ad = [f.utm_source, f.utm_content].filter(Boolean).map(esc).join(', ');
+  if (f.utm_medium === 'ny_game') ad && lines.push(`<b>Источник:</b> ${ad}`);
+  else if (utm) lines.push(`<b>Источник (utm):</b> ${utm}`);
   lines.push('<b>Согласие на обработку ПД:</b> да');
   lines.push(`<i>${esc(request.headers.get('referer') || 'altyn click')}</i>`);
 

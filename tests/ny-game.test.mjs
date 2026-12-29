@@ -144,6 +144,17 @@ test('a game code covers any service, a regular code stays on the landing', asyn
   assert.match(await lead({ promo: 'ОСЕНЬ2026', service: 'game' }), /96 000 ₸/);
 });
 
+test('lead names the ad a player came from, and nothing without tags', async t => {
+  const sent = [];
+  t.mock.method(globalThis, 'fetch', async (url, o) => { sent.push(JSON.parse(o.body).text); return new Response('{}'); });
+  const lead = async extra => { await leadPost({ request: post('/api/lead', { name: 'Тест', contact: '+77000000000', consent: 'yes', ...extra }), env: { TELEGRAM_BOT_TOKEN: 'x', CHAT_ID: '1' } }); return sent.at(-1); };
+  const game = { utm_medium: 'ny_game', utm_campaign: 'ny-game' };
+  assert.match(await lead({ ...game, utm_source: 'meta', utm_content: 'rolik1' }), /Источник:<\/b> meta, rolik1\n/);
+  assert.match(await lead({ ...game, utm_source: 'meta', utm_content: '<b>' }), /meta, &lt;b&gt;/);
+  assert.doesNotMatch(await lead(game), /Источник/);
+  assert.match(await lead({ utm_source: 'olx', utm_campaign: 'jan' }), /Источник \(utm\):<\/b> olx \/ jan/);
+});
+
 test('service list is the same in the form and on the server', async () => {
   const read = f => readFile(new URL('../' + f, import.meta.url), 'utf8');
   for (const f of ['app.js', 'i18n/en.js', 'i18n/kk.js']) {

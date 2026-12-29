@@ -214,10 +214,20 @@ function renderState() {
   }).join('');
 }
 
-// Keeps the original ad source and marks that the visitor came through the game
+// Ad tags of the last tagged visit. Kept in the browser because a player may come back later without them
+const AD_KEYS = ['utm_source', 'utm_campaign', 'utm_content'];
+const AD = (() => {
+  const q = new URLSearchParams(location.search);
+  let ad = Object.fromEntries(AD_KEYS.filter(k => q.get(k)).map(k => [k, q.get(k).slice(0, 100)]));
+  try {
+    if (Object.keys(ad).length) localStorage.setItem('ny_ad', JSON.stringify(ad));
+    else ad = JSON.parse(localStorage.getItem('ny_ad')) || {};
+  } catch { /* storage is blocked: use the tags from the address only */ }
+  return ad;
+})();
+// Keeps the original ad tags and marks that the visitor came through the game
 function claimUrl() {
-  const from = new URLSearchParams(location.search).get('utm_source') || 'direct';
-  const q = new URLSearchParams({ promo: me.code, utm_source: from, utm_medium: 'ny_game', utm_campaign: 'newyear2027' });
+  const q = new URLSearchParams({ promo: me.code, utm_campaign: 'newyear2027', ...AD, utm_medium: 'ny_game' });
   return (API ? location.origin + '/' : SITE) + '?' + q + '#audit';
 }
 const wa = text => 'https://wa.me/?text=' + encodeURIComponent(text);
