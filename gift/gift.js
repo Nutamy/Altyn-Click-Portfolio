@@ -60,7 +60,12 @@ const visitor = {
     return new Promise((resolve, reject) => {
       const fail = () => reject(new Error('captcha'));
       setTimeout(fail, 90000);
-      turnstile.render(box, { sitekey: TURNSTILE_SITEKEY, language: 'ru', appearance: 'interaction-only', callback: resolve, 'error-callback': fail, 'timeout-callback': fail });
+      turnstile.render(box, { sitekey: TURNSTILE_SITEKEY, language: 'ru', appearance: 'interaction-only', callback: resolve, 'error-callback': fail, 'timeout-callback': fail,
+        // The checkbox appears below the tree, so without a hint the game looks frozen on a phone
+        'before-interactive-callback': () => {
+          $('tip').textContent = 'Поставьте галочку ниже, и подарок откроется.';
+          $('check').scrollIntoView({ block: 'center', behavior: REDUCED ? 'auto' : 'smooth' });
+        } });
     });
   },
 };
