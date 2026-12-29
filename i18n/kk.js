@@ -10,6 +10,12 @@ window.I18N = {
     rowOpts: names => 'Опциялар: ' + names,
     rowPromo: code => 'Промокод ' + code,
     rowTotal: 'Алдын ала жиыны',
+    serviceLabel: 'Жеңілдік қай қызметке керек',
+    servicePrice: 'бағасын сөйлескен соң айтамын',
+    services: {
+      landing: 'Толық дайын лендинг', multi: 'Көп бетті сайт', site3d: '3D-сайт', game: 'Ойын',
+      playable: 'Плейбл', trainer: 'Тренажёр немесе VR', support: 'Сайтты қолдау', other: 'Басқа',
+    },
     promoChecking: 'Тексеріп жатырмын…',
     promoOk: size => 'Промокод қолданылды: ' + size + '. Жалпы соманы жауабымда растаймын.',
     promoExpired: 'Бұл промокодтың мерзімі өтіп кеткен.',

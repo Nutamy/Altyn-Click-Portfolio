@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { DatabaseSync } from 'node:sqlite';
 import { gameState, drawGift, PRIZES, GAME_END } from '../functions/_lib/ny-game.js';
-import { onRequestPost as promoPost } from '../functions/api/promo.js';
+import { onRequestPost as promoPost, SERVICES } from '../functions/api/promo.js';
 import { onRequestPost as leadPost } from '../functions/api/lead.js';
 import { onRequestGet as gameGet, onRequestPost as gamePost } from '../functions/api/game.js';
 
@@ -125,6 +125,29 @@ test('lead carries the discount, second use of a code is flagged', async t => {
   assert.match(sent[0].replace(/\s/g, ' '), /−50%, Новогодняя игра.*60 000 ₸<\/b>/);
   assert.doesNotMatch(sent[0], /уже был/);
   assert.match(sent[1], /уже был в заявке/);
+});
+
+test('a game code covers any service, a regular code stays on the landing', async t => {
+  const db = d1(), sent = [];
+  t.mock.method(globalThis, 'fetch', async (url, o) => { sent.push(JSON.parse(o.body).text); return new Response('{}'); });
+  const env = { GAME_DB: db, TELEGRAM_BOT_TOKEN: 'x', CHAT_ID: '1', PROMO_CODES: 'ОСЕНЬ2026:20' };
+  const { code } = await drawGift(db, 'a', 'ip', { roll: () => 60 });
+  const api = async c => (await promoPost({ request: post('/api/promo', { code: c }), env })).json();
+  assert.equal((await api(code)).anyService, true);
+  assert.equal((await api('ОСЕНЬ2026')).anyService, undefined);
+  const lead = async extra => { await leadPost({ request: post('/api/lead', { name: 'Тест', contact: '+77000000000', consent: 'yes', ...extra }), env }); return sent.at(-1).replace(/\s/g, ' '); };
+  const game = await lead({ promo: code, service: 'game' });
+  assert.match(game, /Услуга:<\/b> Игра /); assert.match(game, /вычесть 60%/); assert.doesNotMatch(game, /120 000/);
+  assert.match(await lead({ promo: code, service: 'constructor' }), /Лендинг под ключ.*48 000 ₸/);
+  assert.match(await lead({ promo: 'ОСЕНЬ2026', service: 'game' }), /96 000 ₸/);
+});
+
+test('service list is the same in the form and on the server', async () => {
+  const read = f => readFile(new URL('../' + f, import.meta.url), 'utf8');
+  for (const f of ['app.js', 'i18n/en.js', 'i18n/kk.js']) {
+    const block = (await read(f)).match(/services: \{([\s\S]*?)\}/)[1];
+    assert.deepEqual([...block.matchAll(/(\w+): '/g)].map(m => m[1]), Object.keys(SERVICES), f);
+  }
 });
 
 test('HTTP: cookie is issued, required for a draw, foreign origin refused, missing DB is 503', async () => {

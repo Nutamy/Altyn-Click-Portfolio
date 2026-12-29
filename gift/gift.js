@@ -76,6 +76,9 @@ const TIPS = [
   'Как быстрая загрузка: никто не ушёл, не дождавшись.',
 ];
 const S = 60;
+// Tubes are rendered once per shape and turned on the page; plates and tubes span 1.5 tiles
+const SHAPES = [1, 3, 5, 7, 15];
+const ART = `x="${-S * .75}" y="${-S * .75}" width="${S * 1.5}" height="${S * 1.5}"`;
 const rot = (m, k) => { for (; k > 0; k--) m = ((m << 1) | (m >> 3)) & 15; return m; };
 let cells, won, maxLit, level;
 
@@ -132,10 +135,11 @@ function drawBoard() {
   const box = `x="${-FRAME.side * S}" y="${-FRAME.top * S}" width="${w * S}" height="${h * S}"`;
   const tiles = cells.map((c, i) => {
     const mx = c.x * S + S / 2, my = c.y * S + S / 2;
-    const d = DIRS.filter(p => c.mask & p[0]).map(p => `M0 0L${p[1] * 29} ${p[2] * 29}`).join('');
+    const shape = SHAPES.find(s => [0, 1, 2, 3].some(k => rot(s, k) === c.mask));
+    c.base = [0, 1, 2, 3].find(k => rot(shape, k) === c.mask);
     const k = i % COLORS.length;
-    const bulb = c.bulb ? `<circle class="glow" r="34" fill="url(#glow${k})"/><image class="off" href="art/bulb${k}.webp" x="-21" y="-23" width="42" height="42"/><image class="lamp" href="art/bulb${k}-on.webp" x="-21" y="-23" width="42" height="42"/>` : '';
-    return `<g class="tile" data-i="${i}" tabindex="0" role="button" transform="translate(${mx} ${my})"><rect class="bg" x="-27" y="-27" width="54" height="54" rx="14"/><g class="turn"><path class="halo" d="${d}"/><path class="cable" d="${d}"/><path class="wire" d="${d}"/></g>${bulb}</g>`;
+    const bulb = c.bulb ? `<circle class="glow" r="36" fill="url(#glow${k})"/><image href="art/bulb${k}.webp" x="-33" y="-35" width="66" height="66"/><image class="lamp" href="art/bulb${k}-on.webp" x="-33" y="-35" width="66" height="66"/>` : '';
+    return `<g class="tile" data-i="${i}" tabindex="0" role="button" transform="translate(${mx} ${my})"><image class="plate" href="art/plate.webp" ${ART}/><image class="plate lamp" href="art/plate-on.webp" ${ART}/><rect class="bg" x="-28" y="-28" width="56" height="56" rx="12"/><g class="turn"><image href="art/tube${shape}.webp" ${ART}/><image class="lamp" href="art/tube${shape}-on.webp" ${ART}/></g>${bulb}</g>`;
   }).join('');
   // On phones the grid takes the full width and the tree tips may go past the screen edge
   $('board').style.width = `min(calc((100vw - 20px) * ${w / cols}), ${w * 70}px)`;
@@ -152,7 +156,7 @@ function refresh() {
   const on = lightUp();
   cells.forEach(c => {
     c.el.classList.toggle('on', on.has(c));
-    c.el.querySelector('.turn').style.transform = `rotate(${c.turns * 90}deg)`;
+    c.el.querySelector('.turn').style.transform = `rotate(${(c.base + c.turns) * 90}deg)`;
     c.el.setAttribute('aria-label', `${c.bulb ? 'Лампочка' : 'Провод'}, ряд ${c.y + 1}, место ${c.x - cells.mid + cells.rows[c.y] + 1}, ${on.has(c) ? 'горит' : 'не горит'}`);
   });
   const lit = cells.filter(c => c.bulb && on.has(c)).length;
@@ -221,13 +225,13 @@ const wa = text => 'https://wa.me/?text=' + encodeURIComponent(text);
 function showGift(result) {
   const lower = result && result < me.best;
   $('giftTitle').textContent = lower ? `Выпало ${result}%, а у вас уже ${me.best}%` : `Скидка ${me.best}% и консультация`;
-  $('giftPrice').innerHTML = `Лендинг за ${priceWith(me.best)} <s>${money(BASE_PRICE)}</s>`;
+  $('giftPrice').innerHTML = `На любую услугу. Лендинг, например, за ${priceWith(me.best)} <s>${money(BASE_PRICE)}</s>`;
   $('giftText').textContent = lower ? `Оставляю вам лучший подарок, код прежний и действует до ${human(me.until)}.` : `Код действует до ${human(me.until)}. За консультацию 20 минут платить не нужно.`;
   $('code').textContent = me.code;
   $('copyMsg').textContent = 'Скопировать';
   $('go').href = claimUrl();
-  $('self').href = wa(`Мой код ${me.code}: скидка ${me.best}% на сайт от Altyn Click и консультация. Действует до ${human(me.until)}. ${claimUrl()}`);
-  $('friend').href = wa(`Новогодняя игра на минуту: зажигаешь ёлку и получаешь скидку от 40% на сайт для бизнеса. ${SITE}gift/?utm_source=friend`);
+  $('self').href = wa(`Мой код ${me.code}: скидка ${me.best}% на любую услугу Altyn Click и консультация. Действует до ${human(me.until)}. ${claimUrl()}`);
+  $('friend').href = wa(`Новогодняя игра на минуту: зажигаешь ёлку и получаешь скидку от 40% на сайт, игру или другую услугу Altyn Click. ${SITE}gift/?utm_source=friend`);
   $('again').hidden = me.over;
   $('again').textContent = me.left > 0 ? `Собрать ещё одну, ${trees(me.left)}` : 'Вернуться к ёлке';
   if (!$('gift').open) $('gift').showModal();

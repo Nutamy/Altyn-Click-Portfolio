@@ -10,6 +10,12 @@ window.I18N = {
     rowOpts: names => 'Add-ons: ' + names,
     rowPromo: code => 'Promo code ' + code,
     rowTotal: 'Estimated total',
+    serviceLabel: 'Which service is the discount for',
+    servicePrice: 'quoted after we talk',
+    services: {
+      landing: 'Turnkey landing page', multi: 'Multi-page website', site3d: '3D website', game: 'Game',
+      playable: 'Playable ad', trainer: 'Training simulator or VR', support: 'Website support', other: 'Something else',
+    },
     promoChecking: 'Checking…',
     promoOk: size => 'Promo code applied: ' + size + '. I’ll confirm the final amount in my reply.',
     promoExpired: 'This promo code has expired.',

@@ -2,10 +2,10 @@
 // Secrets live in Pages env vars (TELEGRAM_BOT_TOKEN, CHAT_ID, TURNSTILE_SECRET[_KEY], PROMO_CODES),
 // so none of them ever reach the browser.
 
-import { PRICES, json, badOrigin, findPromo, discountFor } from './promo.js';
+import { PRICES, SERVICES, json, badOrigin, findPromo, discountFor } from './promo.js';
 import { markClaimed } from '../_lib/ny-game.js';
 
-const LIMITS = { lang: 5, name: 80, contact: 120, link: 300, promo: 32, utm_source: 100, utm_medium: 100, utm_campaign: 100 };
+const LIMITS = { lang: 5, name: 80, contact: 120, link: 300, promo: 32, service: 20, utm_source: 100, utm_medium: 100, utm_campaign: 100 };
 
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 // Site language the visitor wrote from: tells the owner which language to reply in
@@ -62,6 +62,9 @@ export async function onRequestPost({ request, env }) {
   const optIds = [...new Set(String(data.options ?? '').split(',').filter(id => PRICES.options[id]))];
   const subtotal = PRICES.base + optIds.reduce((sum, id) => sum + PRICES.options[id].price, 0);
   const promo = await findPromo(env, f.promo);
+  // Without a game code the form has no service choice and always means the landing page
+  const service = promo && promo.valid && promo.game && Object.hasOwn(SERVICES, f.service) ? f.service : 'landing';
+  const quoted = service !== 'landing';
   const discount = discountFor(promo, subtotal);
 
   const lines = [
@@ -70,6 +73,7 @@ export async function onRequestPost({ request, env }) {
     `<b>Контакт:</b> ${esc(f.contact)}`,
     f.lang && f.lang !== 'ru' && LANGS[f.lang] && `<b>Язык сайта:</b> ${LANGS[f.lang]}`,
     f.link && `<b>Сайт/Instagram/2ГИС:</b> ${esc(f.link)}`,
+    promo && promo.valid && promo.game && `<b>Услуга:</b> ${SERVICES[service]}`,
     optIds.length && `<b>Опции:</b> ${optIds.map(id => PRICES.options[id].title).join(', ')}`,
   ];
   if (promo && promo.valid) {
@@ -80,7 +84,8 @@ export async function onRequestPost({ request, env }) {
   } else if (promo) {
     lines.push(`<b>Промокод:</b> ${esc(promo.code)} — ${promo.reason === 'expired' ? 'срок истёк' : 'не найден'}, скидка не применена`);
   }
-  lines.push(`<b>Расчёт:</b> ${fmt(subtotal)} ₸${discount ? ` − ${fmt(discount)} ₸ = <b>${fmt(subtotal - discount)} ₸</b>` : ''}`);
+  if (quoted) lines.push(`<b>Расчёт:</b> цену назвать после разговора и вычесть ${promo.percent}%`);
+  else lines.push(`<b>Расчёт:</b> ${fmt(subtotal)} ₸${discount ? ` − ${fmt(discount)} ₸ = <b>${fmt(subtotal - discount)} ₸</b>` : ''}`);
   const utm = [f.utm_source, f.utm_medium, f.utm_campaign].filter(Boolean).map(esc).join(' / ');
   if (utm) lines.push(`<b>Источник (utm):</b> ${utm}`);
   lines.push('<b>Согласие на обработку ПД:</b> да');

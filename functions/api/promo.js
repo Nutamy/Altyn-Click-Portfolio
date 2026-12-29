@@ -17,6 +17,20 @@ export const PRICES = {
   },
 };
 
+// Codes from the New Year game are valid for any service, not only the landing page.
+// Only the landing has a fixed price here; the rest is quoted after a conversation.
+// Must match T.services in app.js and i18n/*.js
+export const SERVICES = {
+  landing: 'Лендинг под ключ',
+  multi: 'Сайт на несколько страниц',
+  site3d: '3D-сайт',
+  game: 'Игра',
+  playable: 'Плейбл',
+  trainer: 'Тренажёр или VR',
+  support: 'Поддержка сайта',
+  other: 'Другое',
+};
+
 export const json = (body, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
 
@@ -94,5 +108,6 @@ export async function onRequestPost({ request, env }) {
   const p = await findPromo(env, data.code);
   if (!p || !p.valid) return json({ ok: false, error: p ? p.reason : 'not_found' });
   const { valid, game, claimed, ...pub } = p;
-  return json({ ok: true, ...pub });
+  // anyService makes the form ask which service the discount is for
+  return json({ ok: true, ...pub, ...(game && { anyService: true }) });
 }

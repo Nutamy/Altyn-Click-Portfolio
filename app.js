@@ -33,6 +33,13 @@ const RU = {
   rowOpts: names => 'Опции: ' + names,
   rowPromo: code => 'Промокод ' + code,
   rowTotal: 'Предварительный итог',
+  serviceLabel: 'На какую услугу скидка',
+  servicePrice: 'цену назову после разговора',
+  // Ids must match SERVICES in functions/api/promo.js
+  services: {
+    landing: 'Лендинг под ключ', multi: 'Сайт на несколько страниц', site3d: '3D-сайт', game: 'Игра',
+    playable: 'Плейбл', trainer: 'Тренажёр или VR', support: 'Поддержка сайта', other: 'Другое',
+  },
   promoChecking: 'Проверяю…',
   promoOk: size => 'Промокод применён: ' + size + '. Итоговую сумму подтвержу в ответе.',
   promoExpired: 'Срок действия промокода закончился.',
@@ -168,9 +175,30 @@ function calc() {
   if (promo) discount = Math.min(subtotal, promo.percent ? Math.round(subtotal * promo.percent / 100) : promo.amount);
   return { picked, subtotal, discount, total: subtotal - discount };
 }
+// Codes from the New Year game work for any service, so the form asks which one
+let serviceField = null;
+const quotedService = () => promo && promo.anyService && serviceField.value !== 'landing' ? serviceField.value : null;
+function syncService() {
+  const show = !!(promo && promo.anyService);
+  if (show && !serviceField) {
+    const box = document.createElement('div');
+    box.className = 'mt-2';
+    box.innerHTML = '<label for="f-service" class="block text-sm font-bold mb-1.5"></label><select class="input" id="f-service" name="service"></select>';
+    box.firstChild.textContent = T.serviceLabel;
+    serviceField = box.lastChild;
+    for (const [id, title] of Object.entries(T.services)) serviceField.add(new Option(title, id));
+    serviceField.addEventListener('change', recalc);
+    document.getElementById('promoField').append(box);
+  }
+  if (serviceField) {
+    serviceField.parentNode.hidden = !show;
+    serviceField.disabled = !show; // disabled fields are left out of the lead
+  }
+}
 const promoText = p => p.percent ? '−' + p.percent + '%' : '−' + fmt(p.amount) + ' ₸';
 
 function recalc() {
+  syncService();
   const { picked, subtotal, discount, total } = calc();
   const optSum = subtotal - BASE_PRICE;
   document.getElementById('optSumLabel').textContent = optSum ? T.optSum(fmt(optSum)) : T.optNone;
@@ -192,6 +220,12 @@ function recalc() {
       row.children[1].textContent = value;
       calcSummary.appendChild(row);
     };
+    const quoted = quotedService();
+    if (quoted) {
+      add(T.services[quoted], T.servicePrice);
+      add(T.rowPromo(promo.code), promoText(promo));
+      return;
+    }
     add(T.rowBase, fmt(BASE_PRICE) + ' ₸');
     if (names.length) add(T.rowOpts(names.join(', ')), '+ ' + fmt(subtotal - BASE_PRICE) + ' ₸');
     if (promo) add(T.rowPromo(promo.code), '− ' + fmt(discount) + ' ₸');

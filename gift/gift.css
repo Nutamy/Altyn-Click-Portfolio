@@ -14,7 +14,7 @@ p{margin:0}a{color:inherit}[hidden]{display:none!important}
 .top{position:absolute;inset:0 0 auto;z-index:3;display:flex;justify-content:space-between;align-items:center;min-height:64px;color:var(--cold)}
 .chip{min-height:44px;padding:0 16px;border:1px solid rgba(255,255,255,.28);border-radius:99px;background:rgba(255,255,255,.12);color:var(--cold);font:700 14px Manrope,sans-serif;cursor:pointer}
 
-.scene{position:relative;isolation:isolate;overflow:hidden;color:var(--cold);padding:72px 0 40px;background:#16264a}
+.scene{position:relative;isolation:isolate;overflow:hidden;overflow:clip;color:var(--cold);padding:72px 0 40px;background:#16264a}
 .night{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 100%;z-index:-2}
 /* Keeps white text readable over stars and aurora */
 .scene::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(11,20,42,.62),rgba(11,20,42,.28) 38%,transparent 60%)}
@@ -34,25 +34,20 @@ p{margin:0}a{color:inherit}[hidden]{display:none!important}
 
 /* Board */
 .tile{cursor:pointer}.tile:focus{outline:none}
-.tile .bg{fill:rgba(12,22,44,.66);stroke:rgba(190,212,255,.3);stroke-width:1.2;transition:fill .25s,stroke .25s}
-.tile:hover .bg{fill:rgba(30,46,84,.78);stroke:rgba(214,228,255,.6)}
-.tile:active .bg{fill:rgba(48,66,112,.85)}
-.on .bg{fill:rgba(52,36,22,.62);stroke:rgba(255,198,110,.55)}
-.tile:focus-visible .bg{stroke:var(--aqua);stroke-width:3}
-.turn{transition:transform .26s cubic-bezier(.22,.9,.3,1)}
-.turn path{fill:none;stroke-linecap:round;stroke-linejoin:round}
-.cable{stroke:#0b1526;stroke-width:10}
-.wire{stroke:#a9bdd6;stroke-width:4.5;transition:stroke .25s}
-.halo{stroke:var(--amber);stroke-width:18;opacity:0;transition:opacity .25s}
-.on .cable{stroke:#c9701c}.on .wire{stroke:#fff0c9}.on .halo{opacity:.3}
+.tile .bg{fill:transparent;stroke:transparent;stroke-width:2.5;transition:fill .2s,stroke .2s}
+.tile:hover .bg{fill:rgba(190,210,255,.14)}
+.tile:active .bg{fill:rgba(190,210,255,.26)}
+.tile:focus-visible .bg{stroke:var(--aqua)}
+.turn{transition:transform .28s cubic-bezier(.25,1.2,.4,1)}
 .tile image,.glow,.star,.tree-lit{pointer-events:none}
 .glow,.lamp,.star{opacity:0;transition:opacity .3s}
-.on .glow,.on .lamp{opacity:1}
+.on .lamp{opacity:1}.on .glow{opacity:.55}
 .tree-lit{opacity:0;transition:opacity .9s ease-out}
-.won .tile .bg{fill:transparent;stroke:transparent}.won .halo{opacity:.18}
+/* The finished tree drops its tiles and keeps only the glowing garland */
+.plate{transition:opacity .7s}.won .tile .plate{opacity:0}.won .tile .bg{fill:transparent}
 .won .tile{cursor:default}.won .glow{animation:tw 1.3s ease-in-out infinite alternate}.won .tile:nth-child(odd) .glow{animation-delay:.5s}
 .won .star{opacity:1;animation:star 2.4s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
-@keyframes tw{from{opacity:.55}to{opacity:1}}
+@keyframes tw{from{opacity:.35}to{opacity:.9}}
 @keyframes star{from{transform:scale(.9)}to{transform:scale(1.2)}}
 
 .light{padding:28px 0 44px}.light:first-of-type{padding-top:56px}
