@@ -84,7 +84,7 @@ export async function onRequestPost({ request, env }) {
   } else if (promo) {
     lines.push(`<b>Промокод:</b> ${esc(promo.code)} — ${promo.reason === 'expired' ? 'срок истёк' : 'не найден'}, скидка не применена`);
   }
-  if (quoted) lines.push(`<b>Расчёт:</b> цену назвать после разговора и вычесть ${promo.percent}%, но не больше ${fmt(promo.max)} ₸`);
+  if (quoted) lines.push(`<b>Расчёт:</b> цену назвать после разговора и вычесть ${promo.percent}%`);
   else lines.push(`<b>Расчёт:</b> ${fmt(subtotal)} ₸${discount ? ` − ${fmt(discount)} ₸ = <b>${fmt(subtotal - discount)} ₸</b>` : ''}`);
   const utm = [f.utm_source, f.utm_medium, f.utm_campaign].filter(Boolean).map(esc).join(' / ');
   if (utm) lines.push(`<b>Источник (utm):</b> ${utm}`);

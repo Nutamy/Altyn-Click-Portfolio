@@ -12,7 +12,6 @@ window.I18N = {
     rowTotal: 'Алдын ала жиыны',
     serviceLabel: 'Жеңілдік қай қызметке керек',
     servicePrice: 'бағасын сөйлескен соң айтамын',
-    promoMax: sum => ', ең көбі ' + sum + ' ₸',
     services: {
       landing: 'Толық дайын лендинг', multi: 'Көп бетті сайт', site3d: '3D-сайт', game: 'Ойын',
       playable: 'Плейбл', trainer: 'Тренажёр немесе VR', support: 'Сайтты қолдау', other: 'Басқа',

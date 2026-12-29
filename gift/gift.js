@@ -11,7 +11,6 @@ const CODE_DAYS = 30; // must match functions/_lib/ny-game.js
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const TRIES = 3;
 // Percent, chance out of 100, stock. Must match functions/_lib/ny-game.js
-const MAX_OFF = 150000; // tenge
 const PRIZES = [[90, 2, 3], [70, 8, 7], [60, 20, 15], [50, 45, null], [40, 25, null]];
 const money = n => n.toLocaleString('ru-RU') + ' ₸';
 const priceWith = percent => money(BASE_PRICE * (100 - percent) / 100);
@@ -227,7 +226,7 @@ function showGift(result) {
   const lower = result && result < me.best;
   $('giftTitle').textContent = lower ? `Выпало ${result}%, а у вас уже ${me.best}%` : `Скидка ${me.best}% и консультация`;
   $('giftPrice').innerHTML = `На любую услугу. Лендинг, например, за ${priceWith(me.best)} <s>${money(BASE_PRICE)}</s>`;
-  $('giftText').textContent = lower ? `Оставляю вам лучший подарок, код прежний и действует до ${human(me.until)}.` : `Код действует до ${human(me.until)}. Скидка не больше ${money(MAX_OFF)}. За консультацию 20 минут платить не нужно.`;
+  $('giftText').textContent = lower ? `Оставляю вам лучший подарок, код прежний и действует до ${human(me.until)}.` : `Код действует до ${human(me.until)}. За консультацию 20 минут платить не нужно.`;
   $('code').textContent = me.code;
   $('copyMsg').textContent = 'Скопировать';
   $('go').href = claimUrl();

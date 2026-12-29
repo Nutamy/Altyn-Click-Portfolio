@@ -35,7 +35,6 @@ const RU = {
   rowTotal: 'Предварительный итог',
   serviceLabel: 'На какую услугу скидка',
   servicePrice: 'цену назову после разговора',
-  promoMax: sum => ', не больше ' + sum + ' ₸',
   // Ids must match SERVICES in functions/api/promo.js
   services: {
     landing: 'Лендинг под ключ', multi: 'Сайт на несколько страниц', site3d: '3D-сайт', game: 'Игра',
@@ -173,7 +172,7 @@ function calc() {
   const picked = optCards.filter(c => c.classList.contains('on'));
   const subtotal = BASE_PRICE + picked.reduce((sum, c) => sum + +c.dataset.price, 0);
   let discount = 0;
-  if (promo) discount = Math.min(subtotal, promo.max ?? Infinity, promo.percent ? Math.round(subtotal * promo.percent / 100) : promo.amount);
+  if (promo) discount = Math.min(subtotal, promo.percent ? Math.round(subtotal * promo.percent / 100) : promo.amount);
   return { picked, subtotal, discount, total: subtotal - discount };
 }
 // Codes from the New Year game work for any service, so the form asks which one
@@ -224,7 +223,7 @@ function recalc() {
     const quoted = quotedService();
     if (quoted) {
       add(T.services[quoted], T.servicePrice);
-      add(T.rowPromo(promo.code), promoText(promo) + T.promoMax(fmt(promo.max)));
+      add(T.rowPromo(promo.code), promoText(promo));
       return;
     }
     add(T.rowBase, fmt(BASE_PRICE) + ' ₸');

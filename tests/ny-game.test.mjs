@@ -3,8 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { DatabaseSync } from 'node:sqlite';
-import { gameState, drawGift, PRIZES, GAME_END, MAX_OFF } from '../functions/_lib/ny-game.js';
-import { onRequestPost as promoPost, SERVICES, discountFor } from '../functions/api/promo.js';
+import { gameState, drawGift, PRIZES, GAME_END } from '../functions/_lib/ny-game.js';
+import { onRequestPost as promoPost, SERVICES } from '../functions/api/promo.js';
 import { onRequestPost as leadPost } from '../functions/api/lead.js';
 import { onRequestGet as gameGet, onRequestPost as gamePost } from '../functions/api/game.js';
 
@@ -139,18 +139,9 @@ test('a game code covers any service, a regular code stays on the landing', asyn
   assert.equal((await api('ОСЕНЬ2026')).anyService, undefined);
   const lead = async extra => { await leadPost({ request: post('/api/lead', { name: 'Тест', contact: '+77000000000', consent: 'yes', ...extra }), env }); return sent.at(-1).replace(/\s/g, ' '); };
   const game = await lead({ promo: code, service: 'game' });
-  assert.match(game, /Услуга:<\/b> Игра /); assert.match(game, /вычесть 60%, но не больше 150 000 ₸/); assert.doesNotMatch(game, /120 000/);
+  assert.match(game, /Услуга:<\/b> Игра /); assert.match(game, /вычесть 60%/); assert.doesNotMatch(game, /120 000/);
   assert.match(await lead({ promo: code, service: 'constructor' }), /Лендинг под ключ.*48 000 ₸/);
   assert.match(await lead({ promo: 'ОСЕНЬ2026', service: 'game' }), /96 000 ₸/);
-});
-
-test('game discounts are capped, regular codes are not', async () => {
-  const read = f => readFile(new URL('../gift/' + f, import.meta.url), 'utf8');
-  assert.equal(Number((await read('gift.js')).match(/MAX_OFF = (\d+)/)[1]), MAX_OFF);
-  assert.ok((await read('index.html')).replace(/&nbsp;/g, ' ').includes(`скидки ${MAX_OFF.toLocaleString('ru-RU').replace(/\s/g, ' ')} ₸`));
-  assert.equal(discountFor({ valid: true, percent: 90, max: MAX_OFF }, 1000000), MAX_OFF);
-  assert.equal(discountFor({ valid: true, percent: 90, max: MAX_OFF }, 120000), 108000);
-  assert.equal(discountFor({ valid: true, percent: 20 }, 1000000), 200000);
 });
 
 test('service list is the same in the form and on the server', async () => {
