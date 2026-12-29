@@ -7,28 +7,32 @@
 
 import { findGameCode, isGameCode, almatyDay } from '../_lib/ny-game.js';
 
-// Must match BASE_PRICE and the option cards (data-opt / data-price) in index.html
+// The only price table: studio/content/page.mjs renders it, lead.js recalculates from it.
+// `from: true` means a starting price that is confirmed after a conversation.
 export const PRICES = {
   base: 120000,
-  options: {
-    lang: { title: 'Вторая языковая версия', price: 30000 },
-    quiz: { title: 'Калькулятор / квиз', price: 15000 },
-    express: { title: 'Экспресс-разработка', price: 25000 },
+  formats: {
+    landing: { service: 'sites', title: 'Лендинг под ключ', price: 120000 },
+    multi: { service: 'sites', title: 'Сайт на несколько страниц', price: 250000, from: true },
+    site3d: { service: 'sites', title: '3D-сайт', price: 350000, from: true },
+    webgame: { service: 'games', title: 'Игра в браузере', price: 350000, from: true },
+    unity: { service: 'games', title: 'Игра на Unity, первая версия', price: 600000, from: true },
+    playable: { service: 'ads', title: 'Плейбл', price: 150000, from: true },
+    trainer: { service: 'vr', title: 'Тренажёр в браузере', price: 250000, from: true },
+    vrlesson: { service: 'vr', title: 'VR-урок для шлема', price: 500000, from: true },
   },
-};
-
-// Codes from the New Year game are valid for any service, not only the landing page.
-// Only the landing has a fixed price here; the rest is quoted after a conversation.
-// Must match T.services in app.js and i18n/*.js
-export const SERVICES = {
-  landing: 'Лендинг под ключ',
-  multi: 'Сайт на несколько страниц',
-  site3d: '3D-сайт',
-  game: 'Игра',
-  playable: 'Плейбл',
-  trainer: 'Тренажёр или VR',
-  support: 'Поддержка сайта',
-  other: 'Другое',
+  options: {
+    lang: { title: 'Вторая языковая версия', price: 30000, for: ['landing', 'multi', 'site3d'] },
+    quiz: { title: 'Калькулятор / квиз', price: 15000, for: ['landing', 'multi', 'site3d'] },
+    express: { title: 'Экспресс-разработка', price: 25000, for: ['landing'] },
+    variant: { title: 'Ещё один вариант плейбла', price: 40000, for: ['playable'] },
+  },
+  // Monthly support, paid separately from the project
+  plans: {
+    care: { title: 'Присмотр', price: 15000 },
+    grow: { title: 'Развитие', price: 40000 },
+    live: { title: 'Игры и VR', price: 75000 },
+  },
 };
 
 export const json = (body, status = 200) =>
@@ -65,7 +69,8 @@ function parseCodes(raw) {
   return all;
 }
 
-// Codes won in the New Year game are personal and live in D1, not in PROMO_CODES
+// Codes won in the New Year game are personal and live in D1, not in PROMO_CODES.
+// They cover any format, while the other codes are for the landing page only
 async function findGamePromo(env, code) {
   const won = env.GAME_DB && await findGameCode(env.GAME_DB, code);
   if (!won) return { code, valid: false, reason: 'not_found' };
@@ -108,6 +113,6 @@ export async function onRequestPost({ request, env }) {
   const p = await findPromo(env, data.code);
   if (!p || !p.valid) return json({ ok: false, error: p ? p.reason : 'not_found' });
   const { valid, game, claimed, ...pub } = p;
-  // anyService makes the form ask which service the discount is for
+  // anyService tells the calculator to discount every format
   return json({ ok: true, ...pub, ...(game && { anyService: true }) });
 }

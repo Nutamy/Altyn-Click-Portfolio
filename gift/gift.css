@@ -1,3 +1,6 @@
+@font-face{font-family:Manrope;src:url(fonts/manrope.woff2) format('woff2');font-weight:200 800;font-display:swap}
+/* Only the letters of the wordmark */
+@font-face{font-family:Unbounded;src:url(fonts/wordmark.woff2) format('woff2');font-weight:600;font-display:swap}
 /* Tokens come from the studio site (src/input.css). The page has one night look in both themes. */
 :root{color-scheme:light;--ink:#141A21;--mut:#48515C;--slate:#263746;--violet:#7164F5;--cyan:#68DDD7;--aqua:#8DE8E2;--pink:#E9A6E7;--amber:#FFB84D;--coral:#F38A5E;--cold:#F5F7FA;--action:#5B5BEA;--snow:#e9eff6}
 *{box-sizing:border-box;min-width:0}

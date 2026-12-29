@@ -228,7 +228,7 @@ const AD = (() => {
 // Keeps the original ad tags and marks that the visitor came through the game
 function claimUrl() {
   const q = new URLSearchParams({ promo: me.code, utm_campaign: 'newyear2027', ...AD, utm_medium: 'ny_game' });
-  return (API ? location.origin + '/' : SITE) + '?' + q + '#audit';
+  return (API ? location.origin + '/' : SITE) + '?' + q + '#contact';
 }
 const wa = text => 'https://wa.me/?text=' + encodeURIComponent(text);
 
