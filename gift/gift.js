@@ -14,7 +14,7 @@ const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const TRIES = 3;
 // Percent, chance out of 100, stock. Must match functions/_lib/ny-game.js
 const PRIZES = [[90, 2, 3], [70, 8, 7], [60, 20, 15], [50, 45, null], [40, 25, null]];
-const money = n => n.toLocaleString('ru-RU') + ' ₸';
+const money = n => n.toLocaleString('ru-RU') + '\u00a0₸';
 const priceWith = percent => money(BASE_PRICE * (100 - percent) / 100);
 
 /* ---------- Analytics: same counter as the main site, live domain only ---------- */
