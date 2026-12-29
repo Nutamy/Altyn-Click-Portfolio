@@ -11,7 +11,7 @@ const CODE_DAYS = 30; // must match functions/_lib/ny-game.js
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const TRIES = 3;
 // Percent, chance out of 100, stock. Must match functions/_lib/ny-game.js
-const PRIZES = [[90, 1, 1], [70, 4, 2], [60, 10, 3], [50, 30, null], [40, 55, null]];
+const PRIZES = [[90, 2, 1], [70, 8, 2], [60, 20, 3], [50, 45, null], [40, 25, null]];
 const money = n => n.toLocaleString('ru-RU') + ' ₸';
 const priceWith = percent => money(BASE_PRICE * (100 - percent) / 100);
 

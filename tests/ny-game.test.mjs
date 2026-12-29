@@ -1,6 +1,7 @@
 // Run: node --test tests/
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { DatabaseSync } from 'node:sqlite';
 import { gameState, drawGift, PRIZES, GAME_END } from '../functions/_lib/ny-game.js';
 import { onRequestPost as promoPost } from '../functions/api/promo.js';
@@ -25,6 +26,22 @@ const post = (path, body, headers = {}) => new Request('https://altyn-click.com'
   method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://altyn-click.com', ...headers }, body: JSON.stringify(body) });
 
 test('odds add up to 100', () => assert.equal(PRIZES.reduce((s, p) => s + p[1], 0), 100));
+
+test('page, rules text and server publish the same odds', async () => {
+  const read = name => readFile(new URL('../gift/' + name, import.meta.url), 'utf8');
+  const [js, html] = await Promise.all([read('gift.js'), read('index.html')]);
+  assert.deepEqual(JSON.parse(js.match(/const PRIZES = (.+);/)[1]), PRIZES);
+  for (const [percent, chance] of PRIZES) assert.ok(html.includes(`${percent}% — ${chance} из 100`), `${percent}%`);
+});
+
+test('real draws follow the odds', async () => {
+  const db = d1(), n = 4000, seen = {};
+  db.raw.exec('CREATE TABLE stock (percent INTEGER PRIMARY KEY, remaining INTEGER NOT NULL)');
+  for (const [p, , stock] of PRIZES) if (stock !== null) db.raw.exec(`INSERT INTO stock VALUES (${p}, ${n})`);
+  for (let i = 0; i < n; i++) { const { won } = await drawGift(db, 'p' + i, 'ip' + i, { now: NOW }); seen[won] = (seen[won] || 0) + 1; }
+  // Five standard deviations: a wrong table fails, bad luck practically never does
+  for (const [p, c] of PRIZES) assert.ok(Math.abs((seen[p] || 0) - n * c / 100) < 5 * Math.sqrt(n * c / 100 * (1 - c / 100)), `${p}%: ${seen[p]}`);
+});
 
 test('three draws a day, next day three more', async () => {
   const db = d1();
