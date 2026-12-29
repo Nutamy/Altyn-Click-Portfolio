@@ -5,7 +5,7 @@
 // percent — скидка в процентах от суммы с опциями; amount — фиксированная скидка в тенге;
 // until — последний день действия (включительно, по времени Алматы), необязательно.
 
-import { findGameCode, isGameCode, almatyDay } from '../_lib/ny-game.js';
+import { findGameCode, isGameCode, almatyDay, MAX_OFF } from '../_lib/ny-game.js';
 
 // Must match BASE_PRICE and the option cards (data-opt / data-price) in index.html
 export const PRICES = {
@@ -70,7 +70,7 @@ async function findGamePromo(env, code) {
   const won = env.GAME_DB && await findGameCode(env.GAME_DB, code);
   if (!won) return { code, valid: false, reason: 'not_found' };
   if (almatyDay() > won.expires) return { code: won.code, valid: false, reason: 'expired' };
-  return { code: won.code, valid: true, label: 'Новогодняя игра', percent: won.best, until: won.expires, game: true, claimed: won.claimed_at };
+  return { code: won.code, valid: true, label: 'Новогодняя игра', percent: won.best, max: MAX_OFF, until: won.expires, game: true, claimed: won.claimed_at };
 }
 
 // Returns null for an empty code, { code, valid: false, reason } or { code, valid: true, label, percent|amount }
@@ -93,9 +93,10 @@ export async function findPromo(env, raw) {
     : { code: canonical, valid: true, label: String(p.label || ''), amount };
 }
 
+// max caps percent codes from the game, regular codes have none
 export function discountFor(promo, subtotal) {
   if (!promo || !promo.valid) return 0;
-  return Math.min(subtotal, promo.percent ? Math.round(subtotal * promo.percent / 100) : promo.amount);
+  return Math.min(subtotal, promo.max ?? Infinity, promo.percent ? Math.round(subtotal * promo.percent / 100) : promo.amount);
 }
 
 export async function onRequestPost({ request, env }) {

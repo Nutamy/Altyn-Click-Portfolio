@@ -7,7 +7,9 @@ export const TRIES = 3; // per player per day
 // Mobile carriers put many people behind one IP, so this cap only stops scripts
 const TRIES_PER_IP = 30;
 // Percent, chance out of 100, stock. Must match PRIZES in gift/gift.js
-export const PRIZES = [[90, 2, 3], [70, 8, 7], [60, 20, 3], [50, 45, null], [40, 25, null]];
+export const PRIZES = [[90, 2, 3], [70, 8, 7], [60, 20, 15], [50, 45, null], [40, 25, null]];
+// Tenge. Codes cover any service, so a large project must not lose most of its price. Must match gift/gift.js
+export const MAX_OFF = 150000;
 const FALLBACK = 50; // replaces a limited gift that has run out
 
 const ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'; // no look-alikes: 0/O, 1/I/L

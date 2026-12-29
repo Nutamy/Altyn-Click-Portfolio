@@ -85,7 +85,9 @@ dialog[open] .box::before{animation:rays .6s .4s both}
 .code b{font-size:20px;font-weight:800;letter-spacing:.02em;white-space:nowrap}.code span{color:#4B3FD6}
 dialog .btn{width:100%}dialog .ghost{margin-top:10px;color:#3f35bd;border-color:#c9c5f6;background:#fff}
 .links{display:grid;font-size:15px}.links a{padding:10px 0;color:#4B3FD6;font-weight:600}
-.x{position:absolute;top:10px;right:10px;width:44px;height:44px;border:0;background:none;cursor:pointer;color:var(--mut)}
+/* The open lid overlaps the close button on narrow phones */
+.box{pointer-events:none}
+.x{z-index:1;position:absolute;top:10px;right:10px;width:44px;height:44px;border:0;background:none;cursor:pointer;color:var(--mut)}
 .x svg{width:24px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round}
 
 @media(min-width:700px){.works{grid-template-columns:repeat(3,1fr)}.works a{grid-template-columns:1fr;align-content:start}
@@ -97,4 +99,7 @@ dialog .btn{width:100%}dialog .ghost{margin-top:10px;color:#3f35bd;border-color:
   .copy{grid-area:copy;padding-top:clamp(20px,3vw,56px)}.status{grid-area:status;margin-bottom:20px;max-width:460px}.game{grid-area:game;margin-block:0;align-self:end}
   .how{grid-template-columns:1.2fr 1fr;align-items:center;gap:56px}
 }
+@media(max-width:350px){.code{flex-direction:column;justify-content:center;gap:0}}
+/* Keeps the main button of the gift dialog on screen on short phones */
+@media(max-height:700px){.box{width:130px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

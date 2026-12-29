@@ -12,6 +12,7 @@ window.I18N = {
     rowTotal: 'Estimated total',
     serviceLabel: 'Which service is the discount for',
     servicePrice: 'quoted after we talk',
+    promoMax: sum => ', up to ' + sum + ' ₸',
     services: {
       landing: 'Turnkey landing page', multi: 'Multi-page website', site3d: '3D website', game: 'Game',
       playable: 'Playable ad', trainer: 'Training simulator or VR', support: 'Website support', other: 'Something else',
