@@ -11,7 +11,7 @@ const CODE_DAYS = 30; // must match functions/_lib/ny-game.js
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const TRIES = 3;
 // Percent, chance out of 100, stock. Must match functions/_lib/ny-game.js
-const PRIZES = [[90, 2, 1], [70, 8, 2], [60, 20, 3], [50, 45, null], [40, 25, null]];
+const PRIZES = [[90, 2, 3], [70, 8, 7], [60, 20, 3], [50, 45, null], [40, 25, null]];
 const money = n => n.toLocaleString('ru-RU') + ' ₸';
 const priceWith = percent => money(BASE_PRICE * (100 - percent) / 100);
 
@@ -34,7 +34,7 @@ const almatyDay = days => new Date(Date.now() + 5 * 3600e3 + days * 86400e3).toI
 const MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
 const human = iso => Number(iso.slice(8)) + ' ' + MONTHS[iso.slice(5, 7) - 1];
 
-let me = { left: TRIES, best: 0, code: null, until: null, stock: { 90: 1, 70: 2, 60: 3 }, over: false };
+let me = { left: TRIES, best: 0, code: null, until: null, stock: Object.fromEntries(PRIZES.filter(p => p[2] !== null).map(p => [p[0], p[2]])), over: false };
 const api = {
   async load() {
     if (!API) return me;

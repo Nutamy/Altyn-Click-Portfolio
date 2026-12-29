@@ -68,13 +68,15 @@ test('best gift is kept, code is stable, term is 30 days from the best win', asy
 
 test('stock runs out into 50% and returns when the player upgrades', async () => {
   const db = d1();
+  await gameState(db, 'a', NOW); // creates the tables
+  db.raw.exec('UPDATE stock SET remaining = 1');
   assert.equal((await drawGift(db, 'a', 'ip', always(90))).stock[90], 0);
   assert.equal((await drawGift(db, 'b', 'ip', always(90))).won, 50);
   await drawGift(db, 'c', 'ip', always(60));
   const up = await drawGift(db, 'c', 'ip', always(70));
-  assert.deepEqual([up.stock[60], up.stock[70]], [3, 1]);
+  assert.deepEqual([up.stock[60], up.stock[70]], [1, 0]);
   // A gift below the current best must not consume stock
-  assert.equal((await drawGift(db, 'a', 'ip', always(60))).stock[60], 3);
+  assert.equal((await drawGift(db, 'a', 'ip', always(60))).stock[60], 1);
 });
 
 test('game closes after the last day in Almaty', async () => {
