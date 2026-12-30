@@ -28,11 +28,16 @@ if (LIVE) {
   s.async = true;
   s.src = 'https://mc.yandex.ru/metrika/tag.js?id=' + METRIKA_ID;
   document.head.append(s);
-  ym(METRIKA_ID, 'init', { webvisor: false, clickmap: true, accurateTrackBounce: true, trackLinks: true });
+  ym(METRIKA_ID, 'init', { webvisor: true, clickmap: true, accurateTrackBounce: true, trackLinks: true });
   // Stay on the domain the visitor came to, so the promo API sees the same origin
   document.querySelectorAll('[data-home]').forEach(a => { a.href = '/'; });
 }
 const track = (goal, params) => { if (LIVE) ym(METRIKA_ID, 'reachGoal', goal, params); };
+// Funnel before ny_start: page loaded, tree on screen, first tap. Each goal fires once per page view
+addEventListener('load', () => track('ny_loaded'), { once: true });
+// A quarter is enough: on a phone held sideways the tree is taller than the screen
+new IntersectionObserver(([e], io) => { if (e.isIntersecting) { io.disconnect(); track('ny_visible'); } }, { threshold: .25 }).observe($('board'));
+const firstTap = () => { if (!firstTap.done) { firstTap.done = true; track('ny_first_tap'); } };
 
 /* ---------- Gift state: the server decides on the live site, a local draw in the preview ---------- */
 const almatyDay = days => new Date(Date.now() + 5 * 3600e3 + days * 86400e3).toISOString().slice(0, 10);
@@ -207,6 +212,7 @@ function refresh() {
 
 function turn(c, k = 1) {
   if (won) return;
+  firstTap(); // hints and the keyboard start the game too
   if (!turn.started) { turn.started = true; track('ny_start'); if (API) visitor.load().catch(() => {}); }
   c.mask = rot(c.mask, k);
   c.turns += k;
@@ -317,7 +323,7 @@ async function openGift() {
 }
 
 /* ---------- Events ---------- */
-$('board').addEventListener('click', e => { const t = e.target.closest('.tile'); if (t) turn(cells[t.dataset.i]); });
+$('board').addEventListener('click', e => { firstTap(); const t = e.target.closest('.tile'); if (t) turn(cells[t.dataset.i]); });
 $('board').addEventListener('keydown', e => {
   const t = e.target.closest('.tile');
   if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); turn(cells[t.dataset.i]); }
