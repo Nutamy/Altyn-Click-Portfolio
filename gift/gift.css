@@ -122,3 +122,10 @@ dialog .btn{width:100%}dialog .ghost{margin-top:10px;color:#3f35bd;border-color:
 @keyframes c-spin{0%{transform:rotate(-40deg);opacity:0}25%{opacity:1}75%{transform:rotate(50deg);opacity:1}100%{transform:rotate(60deg);opacity:0}}
 @keyframes c-tap{0%,100%{transform:translate(6px,12px)}40%,55%{transform:none}50%{transform:scale(.92)}}
 @keyframes c-ping{45%{opacity:0;transform:scale(.4)}55%{opacity:.9}100%{opacity:0;transform:scale(2.2)}}
+
+/* Win burst: a flash and sparks from the star, so the win is felt before the gift box opens */
+.burst{pointer-events:none}
+.burst .flash{fill:#FFE3A8;opacity:0;animation:b-flash .7s ease-out}
+.burst circle:not(.flash){opacity:0;animation:b-spark 1.1s cubic-bezier(.2,.8,.3,1) both}
+@keyframes b-flash{0%{opacity:.9;transform:scale(.2)}100%{opacity:0;transform:scale(3)}}
+@keyframes b-spark{0%{opacity:1;transform:translate(0,0) scale(1)}70%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(.4)}}

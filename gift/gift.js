@@ -60,6 +60,25 @@ const visitor = {
       document.head.append(s);
     });
   },
+  // Solving takes seconds, so a token is fetched when a tree starts and is waiting at the win.
+  // Turnstile tokens live 300 s and work once
+  early: null,
+  prefetch() {
+    const p = this.token();
+    p.catch(() => {}); // a failed early token is replaced by a fresh one at the draw
+    this.early = { p, at: Date.now() };
+  },
+  take() {
+    const e = this.early;
+    this.early = null;
+    return e && Date.now() - e.at < 280000 ? e.p.catch(() => this.token()) : this.token();
+  },
+  // Shown only once the tree is lit: a checkbox in the middle of the game would pull the page away
+  asked: false,
+  showCheck() {
+    $('tip').textContent = 'Поставьте галочку ниже, и подарок откроется.';
+    $('check').scrollIntoView({ block: 'center', behavior: REDUCED ? 'auto' : 'smooth' });
+  },
   // A token works once, so every draw renders a fresh widget
   async token() {
     await this.load();
@@ -70,10 +89,7 @@ const visitor = {
       setTimeout(fail, 90000);
       turnstile.render(box, { sitekey: TURNSTILE_SITEKEY, language: 'ru', appearance: 'interaction-only', callback: resolve, 'error-callback': fail, 'timeout-callback': fail,
         // The checkbox appears below the tree, so without a hint the game looks frozen on a phone
-        'before-interactive-callback': () => {
-          $('tip').textContent = 'Поставьте галочку ниже, и подарок откроется.';
-          $('check').scrollIntoView({ block: 'center', behavior: REDUCED ? 'auto' : 'smooth' });
-        } });
+        'before-interactive-callback': () => { this.asked = true; if (won) this.showCheck(); } });
     });
   },
 };
@@ -84,9 +100,9 @@ const api = {
   },
   async draw() {
     if (API) {
-      const post = async () => this.read(await fetch('/api/game', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: await visitor.token() }) }));
+      const post = async token => this.read(await fetch('/api/game', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: await token }) }));
       // A refused first draw sets the player cookie, so one retry is enough
-      return post().catch(e => { if (e.message === 'cookie') return post(); throw e; });
+      return post(visitor.take()).catch(e => { if (e.message === 'cookie') return post(visitor.token()); throw e; });
     }
     let roll = Math.random() * 100;
     const won = (luckyNext() ? LUCKY : PRIZES).find(p => (roll -= p[1]) < 0)[0];
@@ -122,7 +138,7 @@ const S = 60;
 const SHAPES = [1, 3, 5, 7, 15];
 const ART = `x="${-S * .75}" y="${-S * .75}" width="${S * 1.5}" height="${S * 1.5}"`;
 const rot = (m, k) => { for (; k > 0; k--) m = ((m << 1) | (m >> 3)) & 15; return m; };
-let cells, won, maxLit, level;
+let cells, won, maxLit, level, treeStarted;
 
 function build(rows) {
   const mid = rows[rows.length - 1];
@@ -216,7 +232,8 @@ function turn(c, k = 1) {
   // The coach that was on screen before the first move tells whether the hints helped
   const coachSeen = coach.demoed ? 'demo' : coach.shows ? 'hint' : 'none';
   coachStop();
-  if (!turn.started) { turn.started = true; track('ny_start', { coach: coachSeen }); if (API) visitor.load().catch(() => {}); }
+  if (!turn.started) { turn.started = true; track('ny_start', { coach: coachSeen }); }
+  if (!treeStarted) { treeStarted = true; if (API && me.left > 0 && !me.over && !me.claimed) visitor.prefetch(); }
   spin(c, k);
 }
 
@@ -296,7 +313,7 @@ new IntersectionObserver(([e]) => {
 document.addEventListener('visibilitychange', () => { if (!document.hidden && coach.seen) coachLater(COACH.first); });
 
 function newTree() {
-  won = false; maxLit = 1;
+  won = false; maxLit = 1; treeStarted = false;
   level = Math.min(TRIES - me.left, LEVELS.length - 1);
   cells = build(LEVELS[level]);
   drawBoard();
@@ -313,11 +330,29 @@ function newTree() {
 
 function win() {
   won = true;
-  $('board').firstChild.classList.add('won');
+  const svg = $('board').firstChild;
+  svg.classList.add('won');
+  burst(svg);
   $('hint').hidden = true;
-  $('tip').textContent = 'Ёлка горит целиком. Под ней лежит ваш подарок.';
+  const gift = me.left > 0 && !me.over && !me.claimed;
+  $('tip').textContent = gift ? 'Ёлка горит! Открываю ваш подарок…' : 'Ёлка горит целиком.';
   track('ny_win');
-  if (me.left > 0 && !me.over && !me.claimed) setTimeout(openGift, REDUCED ? 0 : 1300);
+  // Long enough to see the burst, short enough that nobody wonders whether something will happen
+  if (gift) setTimeout(openGift, REDUCED ? 0 : 600);
+}
+
+// Sparks fly out of the star the moment the last wire connects
+function burst(svg) {
+  if (REDUCED) return;
+  const star = svg.querySelector('.star');
+  const cx = +star.getAttribute('cx'), cy = +star.getAttribute('cy');
+  const sparks = Array.from({ length: 18 }, (_, i) => {
+    const a = i / 18 * Math.PI * 2, d = 90 + (i % 3) * 45;
+    return `<circle r="${5 + i % 3 * 2}" fill="${COLORS[i % COLORS.length]}" style="--x:${(Math.cos(a) * d).toFixed(1)}px;--y:${(Math.sin(a) * d).toFixed(1)}px;animation-delay:${(i % 3) * 60}ms"/>`;
+  }).join('');
+  svg.insertAdjacentHTML('beforeend', `<g class="burst" transform="translate(${cx} ${cy})" aria-hidden="true"><circle class="flash" r="60"/>${sparks}</g>`);
+  const g = svg.lastChild;
+  setTimeout(() => g.remove(), 1400);
 }
 
 /* ---------- Gift ---------- */
@@ -377,6 +412,8 @@ async function openGift() {
   if (busy) return;
   busy = true;
   $('claim').disabled = true;
+  const slow = setTimeout(() => { if (!visitor.asked) $('tip').textContent = 'Ещё секунду, проверяю, что вы не бот…'; }, 1500);
+  if (visitor.asked) visitor.showCheck();
   try {
     const { won: result, ...next } = await api.draw();
     me = next;
@@ -396,6 +433,8 @@ async function openGift() {
       $('claim').hidden = false;
     }
   }
+  clearTimeout(slow);
+  visitor.asked = false;
   busy = false;
   $('claim').disabled = false;
 }
