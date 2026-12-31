@@ -106,3 +106,19 @@ dialog .btn{width:100%}dialog .ghost{margin-top:10px;color:#3f35bd;border-color:
 /* Keeps the main button of the gift dialog on screen on short phones */
 @media(max-height:700px){.box{width:130px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* Coach: finger, glowing tile and turn arrow for a player who has not touched the tree yet */
+.coach{pointer-events:none;animation:c-in .35s ease-out both}.coach.out{animation:c-out .4s ease-in both}
+.c-glow{fill:none;stroke:#FFB84D;stroke-opacity:.38;stroke-width:12;animation:c-pulse 1.2s ease-in-out infinite alternate}
+.c-ring{fill:rgba(255,213,138,.18);stroke:#FFD58A;stroke-width:3.5}
+.c-arrow{animation:c-spin 1.4s cubic-bezier(.3,.7,.4,1) infinite}
+.c-arrow path{fill:none;stroke:#fff;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round}.c-arrow .c-head{fill:#fff}
+.c-tap{animation:c-tap 1.4s ease-in-out infinite}
+.c-hand{fill:#fff;stroke:#1d2340;stroke-width:2.5;stroke-linejoin:round}
+.c-ping{fill:none;stroke:#fff;stroke-width:3;opacity:0;animation:c-ping 1.4s ease-out infinite}
+.c-label rect{fill:#FFD58A}.c-label text{font:800 17px Manrope,system-ui,sans-serif;fill:#1d2340;text-anchor:middle}
+@keyframes c-in{from{opacity:0}}@keyframes c-out{to{opacity:0}}
+@keyframes c-pulse{from{stroke-opacity:.15}to{stroke-opacity:.55}}
+@keyframes c-spin{0%{transform:rotate(-40deg);opacity:0}25%{opacity:1}75%{transform:rotate(50deg);opacity:1}100%{transform:rotate(60deg);opacity:0}}
+@keyframes c-tap{0%,100%{transform:translate(6px,12px)}40%,55%{transform:none}50%{transform:scale(.92)}}
+@keyframes c-ping{45%{opacity:0;transform:scale(.4)}55%{opacity:.9}100%{opacity:0;transform:scale(2.2)}}

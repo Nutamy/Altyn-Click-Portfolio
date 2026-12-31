@@ -213,11 +213,87 @@ function refresh() {
 function turn(c, k = 1) {
   if (won) return;
   firstTap(); // hints and the keyboard start the game too
-  if (!turn.started) { turn.started = true; track('ny_start'); if (API) visitor.load().catch(() => {}); }
+  // The coach that was on screen before the first move tells whether the hints helped
+  const coachSeen = coach.demoed ? 'demo' : coach.shows ? 'hint' : 'none';
+  coachStop();
+  if (!turn.started) { turn.started = true; track('ny_start', { coach: coachSeen }); if (API) visitor.load().catch(() => {}); }
+  spin(c, k);
+}
+
+function spin(c, k) {
   c.mask = rot(c.mask, k);
   c.turns += k;
   refresh();
 }
+
+/* ---------- Coach ----------
+   Webvisor on 30 Dec: TikTok visitors looked at the tree for up to five minutes and never touched it.
+   An idle first-time player gets a finger, a glowing tile and a turn arrow on the tile that lights
+   the next part of the garland, then one demo turn. Any touch of the tree ends it for this page view. */
+const COACH = { first: 3000, demo: 5000, every: 8000, show: 3600 };
+const coach = { off: false, timer: 0, demos: [], shows: 0, demoed: false, seen: false, said: false };
+// Cells keep the order the garland grew in, so the first wrong one hangs on the lit part
+const coachTarget = () => cells.find(c => c.mask !== c.solution);
+const HAND = 'M-6 6A6 6 0 0 1 6 6V25A5.5 5.5 0 0 1 17 25V27A5.5 5.5 0 0 1 28 29V31A5 5 0 0 1 38 33V44C38 56 30 64 18 64H11C3 64-3 60-7 53L-15 38A4.6 4.6 0 0 1-7 33L-6 35Z';
+
+function coachLater(ms) {
+  clearTimeout(coach.timer);
+  if (!coach.off) coach.timer = setTimeout(coachStep, ms);
+}
+
+function coachStep() {
+  // Paused off screen and in a background tab; the observers below start it again
+  if (coach.off || won || !coach.seen || document.hidden) return;
+  const c = coachTarget();
+  if (!c) return;
+  if (coach.shows && !coach.demoed) return coachDemo(c);
+  coachShow(c);
+  coachLater(coach.demoed ? COACH.every : COACH.demo);
+}
+
+function coachShow(c) {
+  coachHide();
+  coach.shows++;
+  const svg = $('board').firstChild;
+  // The label sits above the tile; the hand comes from below right so it never hides the wire
+  svg.insertAdjacentHTML('beforeend', `<g class="coach" transform="translate(${c.x * S + S / 2} ${c.y * S + S / 2})" aria-hidden="true">
+    <rect class="c-glow" x="-31" y="-31" width="62" height="62" rx="15"/><rect class="c-ring" x="-31" y="-31" width="62" height="62" rx="15"/>
+    <g class="c-arrow"><path d="M-21 36.4A42 42 0 1 1 42 0"/><path class="c-head" d="M33-2 42 11 51-2Z"/></g>
+    <g transform="translate(6 8) rotate(-22)"><g class="c-tap"><circle class="c-ping" r="11"/><path class="c-hand" d="${HAND}"/></g></g>
+    <g class="c-label" transform="translate(0 -56)"><rect x="-44" y="-15" width="88" height="30" rx="15"/><text y="6">Нажмите</text></g></g>`);
+  const g = svg.lastChild;
+  setTimeout(() => { g.classList.add('out'); setTimeout(() => g.remove(), 400); }, COACH.show);
+  if (!coach.said) { coach.said = true; $('tip').textContent = 'Нажмите на плитку, где палец: провод повернётся, и свет пойдёт дальше.'; }
+}
+
+// One turn done for the player, so they see what a tap does. Never the last wrong tile: the tree stays theirs
+function coachDemo(c) {
+  coach.demoed = true;
+  if (cells.filter(x => x.mask !== x.solution).length > 1) {
+    coachShow(c);
+    const steps = [1, 2, 3].find(k => rot(c.mask, k) === c.solution);
+    for (let i = 0; i < steps; i++) coach.demos.push(setTimeout(() => spin(c, 1), 900 + i * 450));
+    coach.demos.push(setTimeout(() => { $('tip').textContent = 'Вот так: плитка повернулась, и лампочки ближе к свету. Теперь нажимайте вы.'; }, 900 + steps * 450));
+  }
+  coachLater(COACH.every);
+}
+
+function coachHide() { $('board').querySelectorAll('.coach').forEach(g => g.remove()); }
+
+function coachStop() {
+  if (coach.off) return;
+  coach.off = true;
+  clearTimeout(coach.timer);
+  coach.demos.forEach(clearTimeout);
+  coachHide();
+  if (coach.said) $('tip').textContent = TIPS[(maxLit - 1) % TIPS.length];
+}
+
+new IntersectionObserver(([e]) => {
+  coach.seen = e.isIntersecting;
+  if (coach.seen) coachLater(COACH.first); else clearTimeout(coach.timer);
+}, { threshold: .25 }).observe($('board'));
+document.addEventListener('visibilitychange', () => { if (!document.hidden && coach.seen) coachLater(COACH.first); });
 
 function newTree() {
   won = false; maxLit = 1;
@@ -229,6 +305,8 @@ function newTree() {
   $('hint').hidden = false;
   $('tip').textContent = TIPS[0];
   refresh();
+  // The server may swap the first tree a moment after load; the coach follows the new one
+  if (coach.seen) coachLater(COACH.first);
   // The next, bigger tree is fetched while this one is being solved
   if (level < LEVELS.length - 1) for (const k of ['', '-lit']) new Image().src = `art/tree${level + 1}${k}.webp`;
 }
@@ -323,7 +401,8 @@ async function openGift() {
 }
 
 /* ---------- Events ---------- */
-$('board').addEventListener('click', e => { firstTap(); const t = e.target.closest('.tile'); if (t) turn(cells[t.dataset.i]); });
+// A tap between tiles still counts as trying, and still ends the coach
+$('board').addEventListener('click', e => { firstTap(); coachStop(); const t = e.target.closest('.tile'); if (t) turn(cells[t.dataset.i]); });
 $('board').addEventListener('keydown', e => {
   const t = e.target.closest('.tile');
   if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); turn(cells[t.dataset.i]); }
